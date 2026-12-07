@@ -49,8 +49,10 @@ export default function App() {
   const [category, setCategory] = useState('General');
   const [dueDate, setDueDate] = useState('');
   const [taskError, setTaskError] = useState('');
+  const [taskActionError, setTaskActionError] = useState('');
   const [savingTask, setSavingTask] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -63,10 +65,13 @@ export default function App() {
       // Fetch the complete task set so dashboard metrics stay stable across filters.
       const data = await api.fetchTasks('', sortBy);
       setTasks(data);
+      setTaskActionError('');
     } catch (error) {
       console.error(error);
-      if (error.statusCode===401) {
+      if (error.statusCode === 401) {
         handleLogout();
+      } else {
+        setTaskActionError(error.message);
       }
     } finally {
       setLoadingTasks(false);
@@ -107,6 +112,8 @@ export default function App() {
     setTasks([]);
     setIsModalOpen(false);
     setTaskToDelete(null);
+    setTaskActionError('');
+    setDeleteError('');
   }
 
   function toggleAuthMode() {
@@ -165,7 +172,11 @@ export default function App() {
       closeModal();
       await loadTasks();
     } catch (error) {
-      setTaskError(error.message);
+      if (error.statusCode === 401) {
+        handleLogout();
+      } else {
+        setTaskError(error.message);
+      }
     } finally {
       setSavingTask(false);
     }
@@ -185,21 +196,36 @@ export default function App() {
       await loadTasks();
     } catch (error) {
       console.error(error);
+      if (error.statusCode === 401) {
+        handleLogout();
+      } else {
+        setTaskActionError(error.message);
+      }
     }
   }
 
   function requestDelete(id, taskTitle) {
+    setDeleteError('');
     setTaskToDelete({ id, title: taskTitle || 'this task' });
+  }
+
+  function cancelDelete() {
+    setTaskToDelete(null);
+    setDeleteError('');
   }
 
   async function confirmDelete() {
     if (!taskToDelete) return;
     try {
       await api.deleteTask(taskToDelete.id);
-      setTaskToDelete(null);
+      cancelDelete();
       await loadTasks();
     } catch (error) {
-      window.alert(error.message);
+      if (error.statusCode === 401) {
+        handleLogout();
+      } else {
+        setDeleteError(error.message);
+      }
     }
   }
 
@@ -216,6 +242,11 @@ export default function App() {
       await loadTasks();
     } catch (error) {
       console.error(error);
+      if (error.statusCode === 401) {
+        handleLogout();
+      } else {
+        setTaskActionError(error.message);
+      }
     }
   }
 
@@ -297,6 +328,11 @@ export default function App() {
       />
 
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        {taskActionError && (
+          <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+            {taskActionError}
+          </div>
+        )}
         <DashboardSummary
           formattedToday={formattedToday}
           greetingTime={greetingTime}
@@ -364,7 +400,8 @@ export default function App() {
       />
       <DeleteTaskModal
         task={taskToDelete}
-        onCancel={() => setTaskToDelete(null)}
+        error={deleteError}
+        onCancel={cancelDelete}
         onConfirm={confirmDelete}
       />
     </div>
