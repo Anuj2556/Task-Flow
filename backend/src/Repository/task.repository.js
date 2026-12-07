@@ -45,10 +45,10 @@ async function findTaskByIdAndUserId(taskId, userId) {
 async function updateTask(taskId, userId, title, description, status, priority, category, dueDate) {
     const sql = `
         UPDATE tasks
-        SET title = ?, description = ?, status = ?, priority = ?, category = ?, due_date = ?, updated_at = ?
+        SET title = ?, description = ?, status = ?, priority = ?, category = ?, due_date = ?
         WHERE id = ? AND user_id = ?
     `;
-    const [result] = await db.execute(sql, [title, description, status, priority, category, dueDate, new Date(), taskId, userId]);
+    const [result] = await db.execute(sql, [title, description, status, priority, category, dueDate, taskId, userId]);
     return result;
 }
 

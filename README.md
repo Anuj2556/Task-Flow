@@ -257,6 +257,31 @@ npm run build
 
 ---
 
+## 🚂 Railway Deployment
+
+Deploy TaskFlow as two Railway services plus a MySQL database:
+
+1. Add a MySQL database to your Railway project.
+2. Create a backend service from this repository. In its Settings, set the **root directory** to `/`, the build command to `npm ci`, the start command to `npm start`, and the health check path to `/health`.
+3. Create a frontend service from the same repository. Set its **root directory** to `/frontend`, build command to `npm ci && npm run build`, start command to `npm start`, and health check path to `/`.
+4. Generate a public domain for each app service.
+5. In the backend service, set these variables using Railway references to your MySQL service (replace `MySQL` with its service name):
+   - `DB_HOST` = `${{MySQL.MYSQLHOST}}`
+   - `DB_PORT` = `${{MySQL.MYSQLPORT}}`
+   - `DB_USER` = `${{MySQL.MYSQLUSER}}`
+   - `DB_PASSWORD` = `${{MySQL.MYSQLPASSWORD}}`
+   - `DB_NAME` = `${{MySQL.MYSQLDATABASE}}`
+   - `JWT_SECRET` = a strong, randomly generated secret
+   - `JWT_EXPIRES_IN` = `7d` (or your preferred token lifetime)
+   - `FRONTEND_URL` = `https://${{frontend.RAILWAY_PUBLIC_DOMAIN}}` (replace `frontend` with the frontend service name)
+6. In the frontend service, set `VITE_API_URL` to `https://${{backend.RAILWAY_PUBLIC_DOMAIN}}` (replace `backend` with the backend service name). This variable is available during the frontend build.
+7. Initialize the database by running [`backend/schema.sql`](./backend/schema.sql) against the Railway MySQL database. The tables are not created automatically by the API.
+8. Open the frontend domain to verify the app.
+
+Keep secrets in Railway's Variables settings; do not commit them to the repository. For local development, the Vite proxy continues to forward `/api` requests to `localhost:3000`.
+
+---
+
 ## 👨‍💻 Author & Contributions
 Engineered as a modern showcase of full-stack engineering, clean code architecture, and high-performance UI engineering.
 Contributions, issues, and feature requests are welcome!

@@ -82,7 +82,9 @@ async function updateTask(taskId, userId, updateData) {
     }
 
     const title = updateData.title !== undefined ? updateData.title.trim() : existingTask.title;
-    const description = updateData.description !== undefined ? updateData.description.trim() : existingTask.description;
+    const description = updateData.description === undefined
+        ? (existingTask.description ?? '').trim()
+        : (updateData.description ?? '').trim();
     const status = updateData.status !== undefined ? updateData.status : existingTask.status;
     const priority = updateData.priority !== undefined ? updateData.priority.toLowerCase() : (existingTask.priority || 'medium');
     const category = updateData.category !== undefined ? updateData.category.trim() : (existingTask.category || 'General');
