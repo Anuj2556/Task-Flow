@@ -61,7 +61,7 @@ export default function TaskModal({
           />
 
           <div className="relative flex max-w-lg w-full items-center justify-center p-4">
-            <div className="w-full bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl animate-slide-up">
+            <div className="max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl animate-slide-up">
               <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700">
                 <h3 className="text-lg font-semibold text-slate-100">
                   {task?.id ? 'Edit task' : 'Create new task'}

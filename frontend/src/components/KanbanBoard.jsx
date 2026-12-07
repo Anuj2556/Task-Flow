@@ -37,8 +37,8 @@ export default function KanbanBoard({
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       {COLUMNS.map((col) => (
         <div key={col.id} className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-transparent ${col.bg}">
-            <span className="text-sm font-semibold ${col.color}">{col.title}</span>
+          <div className={`flex items-center gap-2 rounded-lg border border-transparent px-3 py-2 ${col.bg} ${col.color}`}>
+            <span className="text-sm font-semibold">{col.title}</span>
             <span className="ml-auto text-xs font-medium text-slate-400">
               {tasksByStatus[col.id].length}
             </span>
