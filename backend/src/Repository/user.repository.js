@@ -16,16 +16,7 @@ async function findUserByEmail(email) {
     return rows[0] || null;
 }
 
-async function updatePassword(userId, newPasswordHash) {
-    const sql = `
-        UPDATE users SET password = ? WHERE id = ?
-    `;
-    const [result] = await db.execute(sql, [newPasswordHash, userId]);
-    return result;
-}
-
 module.exports = {
     createUser,
-    findUserByEmail,
-    updatePassword
+    findUserByEmail
 };

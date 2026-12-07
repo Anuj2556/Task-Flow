@@ -29,8 +29,19 @@ app.use((req, res) => {
 
 // Central Error Handler
 app.use((err, req, res, next) => {
+    if (res.headersSent) {
+        return next(err);
+    }
+
     console.error('Unhandled Application Error:', err);
-    res.status(500).json({ message: 'An unexpected internal error occurred' });
+    const statusCode = Number.isInteger(err.status) && err.status >= 400 && err.status < 500
+        ? err.status
+        : 500;
+    const message = statusCode < 500
+        ? err.message
+        : 'An unexpected internal error occurred';
+
+    res.status(statusCode).json({ message });
 });
 
 const PORT = process.env.PORT || 3000;

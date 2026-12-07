@@ -11,7 +11,15 @@ async function registerUser(name, email, password) {
     }
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const result = await userRepo.createUser(name, email, hashedPassword);
+    let result;
+    try {
+        result = await userRepo.createUser(name, email, hashedPassword);
+    } catch (err) {
+        if (err.code === 'ER_DUP_ENTRY') {
+            throw new Error('EMAIL ALREADY EXISTS');
+        }
+        throw err;
+    }
 
     const token = generateToken({
         id: result.insertId,
@@ -35,20 +43,7 @@ async function loginUser(email, password) {
         throw new Error("Invalid_Credentials")
     }
 
-    let isPasswordValid = false;
-
-    // Check if password stored in DB is legacy plain text
-    if (!user.password.startsWith('$2')) {
-        if (user.password === password) {
-            isPasswordValid = true;
-            // Upgrade legacy password to bcrypt hash in DB
-            const newHashed = await bcrypt.hash(password, 10);
-            await userRepo.updatePassword(user.id, newHashed);
-        }
-    } else {
-        isPasswordValid = await bcrypt.compare(password, user.password);
-    }
-
+    const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
         throw new Error('Invalid_Credentials');
     }
