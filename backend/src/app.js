@@ -8,10 +8,15 @@ const taskRoutes = require('./Routes/tasks.routes');
 const app = express();
 
 // Middlewares
-app.use(cors());
+app.use(cors({
+    origin: process.env.FRONTEND_URL || 'http://localhost:5173'
+}));
 app.use(express.json());
 
 // Routes
+app.get('/health', (req, res) => {
+    res.status(200).json({ status: 'ok' });
+});
 app.use('/api/auth', authRoutes);
 app.use('/api/tasks', taskRoutes);
 
@@ -24,8 +29,19 @@ app.use((req, res) => {
 
 // Central Error Handler
 app.use((err, req, res, next) => {
+    if (res.headersSent) {
+        return next(err);
+    }
+
     console.error('Unhandled Application Error:', err);
-    res.status(500).json({ message: 'An unexpected internal error occurred' });
+    const statusCode = Number.isInteger(err.status) && err.status >= 400 && err.status < 500
+        ? err.status
+        : 500;
+    const message = statusCode < 500
+        ? err.message
+        : 'An unexpected internal error occurred';
+
+    res.status(statusCode).json({ message });
 });
 
 const PORT = process.env.PORT || 3000;
