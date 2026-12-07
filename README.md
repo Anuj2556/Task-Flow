@@ -63,6 +63,7 @@ Most task managers are built as basic CRUD tutorials with plain forms and flat t
       <h3>🛡️ Robust Security & Filtering</h3>
       <ul>
         <li>Stateless <b>JWT Bearer Token</b> authentication with secure password hashing via <code>bcryptjs</code>.</li>
+      <li>Login accepts bcrypt password hashes only; legacy plaintext-password accounts need an out-of-band password reset before upgrading.</li>
         <li>Row-level user tenant isolation — users strictly interact with their own dataset.</li>
         <li>Live instant search, priority filtering, category filtering, and sorting.</li>
       </ul>
@@ -101,59 +102,34 @@ graph TD
 ```bash
 task-manager/
 ├── backend/
+│   ├── schema.sql          # Initial MySQL schema
+│   ├── migrations/         # Existing database migrations
 │   └── src/
 │       ├── Config/          # MySQL2 connection pooling configuration
 │       ├── Controller/      # Request orchestration & HTTP response formatting
-│       ├── Middlewares/     # JWT authentication & route security guards
+│       ├── Middleware/      # JWT authentication & route security guards
 │       ├── Repository/      # Parameterized SQL query abstractions
 │       ├── Routes/          # REST route declarations (/api/auth, /api/tasks)
 │       ├── Services/        # Business rule validation & status constraints
 │       └── app.js           # Server bootstrap & CORS/JSON middleware
 ├── frontend/
 │   ├── src/
-│   │   ├── App.jsx          # Dual-view dashboard, state management & modals
-│   │   ├── App.css          # Modern Zinc design system & theme tokens
+│   │   ├── components/      # Dashboard, task, and modal components
+│   │   ├── App.jsx          # Application state and screen composition
 │   │   ├── main.jsx         # React application root entry point
 │   │   └── index.css        # Typography & global CSS reset
 │   ├── index.html           # HTML5 shell with Google Inter font
 │   └── vite.config.js       # Vite build & bundler configuration
 ├── package.json             # Root workspace orchestration
 ├── README.md                # Technical documentation
-└── RESUME_WRITEUP.md        # Portfolio descriptions & interview cheat sheet
+└── .env.example              # Local configuration template
 ```
 
 ---
 
 ## 🗄️ Database Schema & Relational Integrity
 
-Designed in MySQL with **foreign key cascading**, **strict ENUMs**, and **automatic timestamp management**.
-
-```sql
--- 1. Users Entity (Tenant Root)
-CREATE TABLE IF NOT EXISTS users (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(255) NOT NULL,
-  email VARCHAR(255) NOT NULL UNIQUE,
-  password VARCHAR(255) NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
-
--- 2. Tasks Entity (User-Scoped)
-CREATE TABLE IF NOT EXISTS tasks (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  user_id INT NOT NULL,
-  title VARCHAR(255) NOT NULL,
-  description TEXT,
-  status ENUM('pending', 'in-progress', 'completed') DEFAULT 'pending',
-  priority ENUM('low', 'medium', 'high') DEFAULT 'medium',
-  category VARCHAR(50) DEFAULT 'General',
-  due_date DATE,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  INDEX idx_user_status (user_id, status)
-) ENGINE=InnoDB;
-```
+The canonical MySQL schema is in [`backend/schema.sql`](./backend/schema.sql). It defines a unique email constraint, user-scoped tasks with cascading deletes, and database-managed `updated_at` timestamps. For an existing database, back it up and apply [`backend/migrations/001_users_email_unique.sql`](./backend/migrations/001_users_email_unique.sql) to enforce unique emails; resolve any duplicate emails first.
 
 ---
 
@@ -163,7 +139,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 
 | Endpoint | Method | Request Payload | Response | Description |
 | :--- | :---: | :--- | :--- | :--- |
-| `/api/auth/register` | `POST` | `{ name, email, password }` | `{ message, userId }` | Register a new tenant account |
+| `/api/auth/register` | `POST` | `{ name, email, password }` | `{ message, token, user }` | Register a new tenant account |
 | `/api/auth/login` | `POST` | `{ email, password }` | `{ token, user }` | Authenticate & issue signed JWT |
 
 ---
@@ -204,20 +180,30 @@ Accents     : Emerald (#10b981 - Complete) ── Crimson (#ef4444 - High) ─�
 - **MySQL Server** (running on `localhost:3306`)
 
 ### 2. Database Initialization
-Open MySQL Workbench or your terminal:
+Create the local database, then apply the canonical schema:
 ```sql
 CREATE DATABASE IF NOT EXISTS task_manager;
 ```
+```bash
+mysql -u root -p task_manager < backend/schema.sql
+```
 
 ### 3. Environment Variables
-Create a `.env` file in the root directory:
+Copy [`.env.example`](./.env.example) to `.env` in the repository root and set your local database credentials:
+```bash
+cp .env.example .env
+```
+Generate a random secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and set it as `JWT_SECRET`; the backend requires at least 32 characters. Never commit `.env`.
 ```env
 PORT=3000
 DB_HOST=localhost
+DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=your_mysql_password
 DB_NAME=task_manager
-JWT_SECRET=your_super_secure_jwt_secret_token
+JWT_SECRET=
+JWT_EXPIRES_IN=1d
+FRONTEND_URL=http://localhost:5173
 ```
 
 ### 4. Installation & Launch
@@ -250,10 +236,10 @@ Visit **`http://localhost:5173`** in your browser.
 
 To verify production builds:
 ```bash
-cd frontend
-npm run build
+npm run build:frontend
+npm run lint:frontend
 ```
-✓ Built in ~1.2s with zero warnings.
+The lint command reports existing issues separately from the production build.
 
 ---
 

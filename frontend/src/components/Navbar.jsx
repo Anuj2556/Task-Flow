@@ -1,4 +1,13 @@
+import { useState } from 'react';
+
 export default function Navbar({ user, theme, setTheme, onLogout }) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  function toggleTheme() {
+    setTheme(theme === 'dark' ? 'light' : 'dark');
+    setIsMenuOpen(false);
+  }
+
   return (
     <nav className="sticky top-0 z-40 border-b border-slate-700/50 bg-slate-900/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
@@ -18,7 +27,7 @@ export default function Navbar({ user, theme, setTheme, onLogout }) {
 
         <div className="hidden md:flex items-center gap-6">
           <button
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            onClick={toggleTheme}
             className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
           >
@@ -59,14 +68,46 @@ export default function Navbar({ user, theme, setTheme, onLogout }) {
         </div>
 
         {/* Mobile menu button */}
-        <button
-          className="md:hidden flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 transition-colors"
-          aria-label="Open menu"
-        >
-          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
+        <div className="relative md:hidden">
+          <button
+            type="button"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-slate-800"
+            aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-account-menu"
+            onClick={() => setIsMenuOpen((open) => !open)}
+          >
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              {isMenuOpen
+                ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m6 6 12 12M18 6 6 18" />
+                : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />}
+            </svg>
+          </button>
+          {isMenuOpen && (
+            <div id="mobile-account-menu" className="absolute right-0 top-full mt-2 flex min-w-48 flex-col gap-1 rounded-xl border border-slate-700 bg-slate-800 p-2 shadow-xl">
+              <p className="truncate px-3 py-2 text-sm font-medium text-slate-100">
+                {user?.name || user?.email?.split('@')[0] || 'Account'}
+              </p>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="rounded-lg px-3 py-2 text-left text-sm text-slate-300 transition-colors hover:bg-slate-700 hover:text-white"
+              >
+                Switch to {theme === 'dark' ? 'light' : 'dark'} mode
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  onLogout();
+                }}
+                className="rounded-lg px-3 py-2 text-left text-sm text-red-300 transition-colors hover:bg-slate-700"
+              >
+                Sign out
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </nav>
   );

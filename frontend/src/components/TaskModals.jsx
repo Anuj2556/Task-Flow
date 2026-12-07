@@ -115,12 +115,17 @@ export function TaskModal({
   );
 }
 
-export function DeleteTaskModal({ task, onCancel, onConfirm }) {
+export function DeleteTaskModal({ task, error, onCancel, onConfirm }) {
   if (!task) return null;
 
   return (
     <ModalFrame title="Delete task" onClose={onCancel} size="max-w-md">
       <div className="space-y-4 p-5 sm:p-6">
+        {error && (
+          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+            {error}
+          </div>
+        )}
         <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
           Are you sure you want to delete <span className="font-semibold text-slate-900 dark:text-white">“{task.title}”</span>?
         </p>

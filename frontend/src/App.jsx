@@ -51,11 +51,6 @@ export default function App() {
     localStorage.setItem('taskflow_theme', theme);
   }, [theme]);
 
-  // Load tasks
-  useEffect(() => {
-    if (token) loadTasks();
-  }, [token, loadTasks]);
-
   const loadTasks = useCallback(async () => {
     setLoadingTasks(true);
     try {
@@ -73,6 +68,11 @@ export default function App() {
       setLoadingTasks(false);
     }
   }, [filterStatus, sortBy]);
+
+  // Load tasks
+  useEffect(() => {
+    if (token) loadTasks();
+  }, [token, loadTasks]);
 
   // Auth
   async function handleAuthSuccess(tokenValue, userValue) {
