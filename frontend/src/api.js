@@ -1,5 +1,4 @@
-const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
-const BASE_URL = `${API_ORIGIN}/api`;
+const BASE_URL = '/api';
 
 function getAuthHeader() {
   const token = localStorage.getItem('token');
@@ -19,12 +18,10 @@ async function handleResponse(res, defaultErrorMsg) {
 
   if (!res.ok) {
     if (res.status === 504 || res.status === 502) {
-      throw new Error('The backend server is temporarily unavailable. Please try again later.');
+      throw new Error('Backend server is not running on port 3000. Please start your backend (npm run dev in root).');
     }
-    const message = data?.message ? data.message : `${defaultErrorMsg} (Status: ${res.status})`;
-    const error = new Error(message);
-    error.statusCode = res.status;
-    throw error;
+    const message = data && data.message ? data.message : `${defaultErrorMsg} (Status: ${res.status})`;
+    throw new Error(message);
   }
 
   return data;
@@ -39,7 +36,7 @@ export async function register(name, email, password) {
       body: JSON.stringify({ name, email, password })
     });
   } catch {
-    throw new Error('Unable to connect to the backend server. Please try again later.');
+    throw new Error('Unable to connect to backend server. Make sure "npm run dev" is running in the root folder.');
   }
   return await handleResponse(res, 'Registration failed');
 }
@@ -53,7 +50,7 @@ export async function login(email, password) {
       body: JSON.stringify({ email, password })
     });
   } catch {
-    throw new Error('Unable to connect to the backend server. Please try again later.');
+    throw new Error('Unable to connect to backend server. Make sure "npm run dev" is running in the root folder.');
   }
   return await handleResponse(res, 'Login failed');
 }

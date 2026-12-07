@@ -1,107 +1,85 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import Navbar from './components/Navbar';
+import AuthForm from './components/AuthForm';
+import MetricCard from './components/MetricCard';
+import TaskList from './components/TaskList';
+import KanbanBoard from './components/KanbanBoard';
+import TaskModal from './components/TaskModal';
+import DeleteConfirm from './components/DeleteConfirm';
+import ProgressSidebar from './components/ProgressSidebar';
 import * as api from './api';
-import AuthScreen from './components/AuthScreen';
-import DashboardHeader from './components/DashboardHeader';
-import DashboardSummary from './components/DashboardSummary';
-import ProgressOverview from './components/ProgressOverview';
-import TaskSection from './components/TaskSection';
-import { DeleteTaskModal, TaskModal } from './components/TaskModals';
 
 export default function App() {
-  const [theme, setTheme] = useState(() => (
-    localStorage.getItem('taskflow_theme') === 'light' ? 'light' : 'dark'
-  ));
+  // Theme
+  const [theme, setTheme] = useState(() => localStorage.getItem('taskflow_theme') || 'dark');
+
+  // Auth state
   const [token, setToken] = useState(() => localStorage.getItem('token') || '');
   const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('user');
-    if (!saved) return null;
-
     try {
-      return JSON.parse(saved);
-    } catch (error) {
-      console.error('Could not parse saved user data; clearing it.', error);
-      localStorage.removeItem('user');
+      const saved = localStorage.getItem('user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
       return null;
     }
   });
   const [isRegister, setIsRegister] = useState(false);
-  const [authName, setAuthName] = useState('');
-  const [authEmail, setAuthEmail] = useState('');
-  const [authPassword, setAuthPassword] = useState('');
-  const [authError, setAuthError] = useState('');
-  const [authLoading, setAuthLoading] = useState(false);
 
+  // Tasks state
   const [tasks, setTasks] = useState([]);
   const [loadingTasks, setLoadingTasks] = useState(false);
   const [filterStatus, setFilterStatus] = useState('');
-  const [filterPriority, setFilterPriority] = useState('');
-  const [filterCategory, setFilterCategory] = useState('');
   const [sortBy, setSortBy] = useState('newest');
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterPriority, setFilterPriority] = useState('');
+  const [filterCategory, setFilterCategory] = useState('');
   const [activeView, setActiveView] = useState('list');
 
+  // Task modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [status, setStatus] = useState('pending');
-  const [priority, setPriority] = useState('medium');
-  const [category, setCategory] = useState('General');
-  const [dueDate, setDueDate] = useState('');
   const [taskError, setTaskError] = useState('');
-  const [taskActionError, setTaskActionError] = useState('');
-  const [savingTask, setSavingTask] = useState(false);
-  const [taskToDelete, setTaskToDelete] = useState(null);
-  const [deleteError, setDeleteError] = useState('');
 
+  // Delete confirm state
+  const [taskToDelete, setTaskToDelete] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+
+  // Apply theme
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('taskflow_theme', theme);
   }, [theme]);
 
-  const loadTasks = useCallback(async () => {
-    setLoadingTasks(true);
-    try {
-      // Fetch the complete task set so dashboard metrics stay stable across filters.
-      const data = await api.fetchTasks('', sortBy);
-      setTasks(data);
-      setTaskActionError('');
-    } catch (error) {
-      console.error(error);
-      if (error.statusCode === 401) {
-        handleLogout();
-      } else {
-        setTaskActionError(error.message);
-      }
-    } finally {
-      setLoadingTasks(false);
-    }
-  }, [sortBy]);
-
+  // Load tasks
   useEffect(() => {
     if (token) loadTasks();
   }, [token, loadTasks]);
 
-  async function handleAuthSubmit(event) {
-    event.preventDefault();
-    setAuthError('');
-    setAuthLoading(true);
+  const loadTasks = useCallback(async () => {
+    setLoadingTasks(true);
     try {
-      const data = isRegister
-        ? await api.register(authName, authEmail, authPassword)
-        : await api.login(authEmail, authPassword);
-      setToken(data.token);
-      setUser(data.user);
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-      setAuthName('');
-      setAuthEmail('');
-      setAuthPassword('');
-    } catch (error) {
-      setAuthError(error.message);
+      const data = await api.fetchTasks(filterStatus, sortBy);
+      setTasks(data);
+      setTaskError('');
+    } catch (err) {
+      console.error(err);
+      if (err.status === 401 || err.message?.includes('token') || err.message?.includes('denied')) {
+        handleLogout();
+      } else {
+        setTaskError('Unable to load tasks. Please check your connection and try again.');
+      }
     } finally {
-      setAuthLoading(false);
+      setLoadingTasks(false);
     }
+  }, [filterStatus, sortBy]);
+
+  // Auth
+  async function handleAuthSuccess(tokenValue, userValue) {
+    setToken(tokenValue);
+    setUser(userValue);
+    localStorage.setItem('token', tokenValue);
+    localStorage.setItem('user', JSON.stringify(userValue));
   }
 
   function handleLogout() {
@@ -112,121 +90,24 @@ export default function App() {
     setTasks([]);
     setIsModalOpen(false);
     setTaskToDelete(null);
-    setTaskActionError('');
-    setDeleteError('');
   }
 
-  function toggleAuthMode() {
-    setIsRegister((value) => !value);
-    setAuthError('');
-  }
-
+  // Task helpers
   function openNewTaskModal() {
     setEditingId(null);
-    setTitle('');
-    setDescription('');
-    setStatus('pending');
-    setPriority('medium');
-    setCategory('General');
-    setDueDate('');
     setTaskError('');
     setIsModalOpen(true);
   }
 
-  function openEditTaskModal(task) {
-    setEditingId(task.id);
-    setTitle(task.title);
-    setDescription(task.description || '');
-    setStatus(task.status);
-    setPriority(task.priority || 'medium');
-    setCategory(task.category || 'General');
-    setDueDate(task.due_date ? task.due_date.split('T')[0] : '');
+  function openEditTaskModal(t) {
+    setEditingId(t.id);
     setTaskError('');
     setIsModalOpen(true);
   }
 
-  function closeModal() {
-    setIsModalOpen(false);
-    setEditingId(null);
-    setTaskError('');
-  }
-
-  async function handleTaskSubmit(event) {
-    event.preventDefault();
-    setTaskError('');
-    setSavingTask(true);
-    try {
-      const payload = {
-        title,
-        description,
-        status,
-        priority,
-        category,
-        dueDate: dueDate || null,
-      };
-      if (editingId) {
-        await api.updateTask(editingId, payload);
-      } else {
-        await api.createTask(payload);
-      }
-      closeModal();
-      await loadTasks();
-    } catch (error) {
-      if (error.statusCode === 401) {
-        handleLogout();
-      } else {
-        setTaskError(error.message);
-      }
-    } finally {
-      setSavingTask(false);
-    }
-  }
-
-  async function handleToggleStatus(task) {
-    const nextStatus = task.status === 'completed' ? 'pending' : 'completed';
-    try {
-      await api.updateTask(task.id, {
-        title: task.title,
-        description: task.description,
-        status: nextStatus,
-        priority: task.priority || 'medium',
-        category: task.category || 'General',
-        dueDate: task.due_date ? task.due_date.split('T')[0] : null,
-      });
-      await loadTasks();
-    } catch (error) {
-      console.error(error);
-      if (error.statusCode === 401) {
-        handleLogout();
-      } else {
-        setTaskActionError(error.message);
-      }
-    }
-  }
-
-  function requestDelete(id, taskTitle) {
-    setDeleteError('');
-    setTaskToDelete({ id, title: taskTitle || 'this task' });
-  }
-
-  function cancelDelete() {
-    setTaskToDelete(null);
-    setDeleteError('');
-  }
-
-  async function confirmDelete() {
-    if (!taskToDelete) return;
-    try {
-      await api.deleteTask(taskToDelete.id);
-      cancelDelete();
-      await loadTasks();
-    } catch (error) {
-      if (error.statusCode === 401) {
-        handleLogout();
-      } else {
-        setDeleteError(error.message);
-      }
-    }
+  async function handleTaskSave() {
+    // handled in TaskModal via onSave prop
+    loadTasks();
   }
 
   async function handleMoveStatus(taskId, currentTask, targetStatus) {
@@ -239,29 +120,56 @@ export default function App() {
         category: currentTask.category || 'General',
         dueDate: currentTask.due_date ? currentTask.due_date.split('T')[0] : null,
       });
-      await loadTasks();
-    } catch (error) {
-      console.error(error);
-      if (error.statusCode === 401) {
-        handleLogout();
-      } else {
-        setTaskActionError(error.message);
-      }
+      loadTasks();
+    } catch (err) {
+      console.error(err);
     }
   }
 
-  const todayStr = useMemo(() => {
-    const today = new Date();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${today.getFullYear()}-${month}-${day}`;
-  }, []);
+  async function handleToggle(taskId, status) {
+    try {
+      await api.updateTask(taskId, { status });
+      loadTasks();
+    } catch (err) {
+      console.error(err);
+    }
+  }
 
-  const formattedToday = useMemo(() => new Date().toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  }), []);
+  function requestDelete(id, title) {
+    setTaskToDelete({ id, title: title || 'this task' });
+  }
+
+  async function confirmDelete() {
+    if (!taskToDelete) return;
+    setDeletingId(taskToDelete.id);
+    try {
+      await api.deleteTask(taskToDelete.id);
+      setTaskToDelete(null);
+      loadTasks();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  // Metrics (computed from full task list, not filtered subset)
+  const todayStr = useMemo(() => new Date().toLocaleDateString('en-CA'), []);
+  const totalCount = tasks.length;
+  const completedCount = tasks.filter((t) => t.status === 'completed').length;
+  const openCount = totalCount - completedCount;
+  const inProgressCount = tasks.filter((t) => t.status === 'in-progress').length;
+  const pendingCount = tasks.filter((t) => t.status === 'pending').length;
+  const dueTodayCount = tasks.filter(
+    (t) => t.due_date && t.due_date.split('T')[0] === todayStr && t.status !== 'completed'
+  ).length;
+  const overdueCount = tasks.filter(
+    (t) => t.due_date && t.due_date.split('T')[0] < todayStr && t.status !== 'completed'
+  ).length;
+
+  const formattedToday = useMemo(() => {
+    return new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  }, []);
 
   const greetingTime = useMemo(() => {
     const hour = new Date().getHours();
@@ -270,139 +178,233 @@ export default function App() {
     return 'Good evening';
   }, []);
 
-  const completedCount = tasks.filter((task) => task.status === 'completed').length;
-  const inProgressCount = tasks.filter((task) => task.status === 'in-progress').length;
-  const pendingCount = tasks.filter((task) => task.status === 'pending').length;
-  const totalCount = tasks.length;
-  const openCount = totalCount - completedCount;
-  const dueTodayCount = tasks.filter((task) => (
-    task.due_date?.split('T')[0] === todayStr && task.status !== 'completed'
-  )).length;
-  const overdueCount = tasks.filter((task) => (
-    task.due_date?.split('T')[0] < todayStr && task.status !== 'completed'
-  )).length;
-  const completionPercentage = totalCount ? Math.round((completedCount / totalCount) * 100) : 0;
-
-  const filteredTasks = useMemo(() => tasks.filter((task) => {
-    if (filterStatus && task.status !== filterStatus) return false;
-    if (filterPriority && task.priority !== filterPriority) return false;
-    if (filterCategory && task.category !== filterCategory) return false;
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      const matchesTitle = task.title?.toLowerCase().includes(query);
-      const matchesDescription = task.description?.toLowerCase().includes(query);
-      if (!matchesTitle && !matchesDescription) return false;
-    }
-    return true;
-  }), [tasks, filterStatus, filterPriority, filterCategory, searchQuery]);
-
   if (!token) {
     return (
-      <AuthScreen
+      <AuthForm
         isRegister={isRegister}
-        toggleAuthMode={toggleAuthMode}
-        authError={authError}
-        handleAuthSubmit={handleAuthSubmit}
-        authName={authName}
-        setAuthName={setAuthName}
-        authEmail={authEmail}
-        setAuthEmail={setAuthEmail}
-        authPassword={authPassword}
-        setAuthPassword={setAuthPassword}
-        authLoading={authLoading}
-        theme={theme}
-        setTheme={setTheme}
+        onToggle={() => setIsRegister((prev) => !prev)}
+        onAuthSuccess={handleAuthSuccess}
       />
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
-      <DashboardHeader
-        theme={theme}
-        setTheme={setTheme}
-        user={user}
-        handleLogout={handleLogout}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-      />
+    <div className="min-h-screen bg-slate-900 text-slate-100">
+      <Navbar user={user} theme={theme} setTheme={setTheme} onLogout={handleLogout} />
 
-      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        {taskActionError && (
-          <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
-            {taskActionError}
+      <main className="mx-auto max-w-7xl px-6 py-8">
+        {/* Error banner */}
+        {taskError && (
+          <div className="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-red-200 text-sm">
+            {taskError}
           </div>
         )}
-        <DashboardSummary
-          formattedToday={formattedToday}
-          greetingTime={greetingTime}
-          user={user}
-          openCount={openCount}
-          overdueCount={overdueCount}
-          dueTodayCount={dueTodayCount}
-          completedCount={completedCount}
-          openNewTaskModal={openNewTaskModal}
-        />
 
-        <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px] xl:gap-6">
-          <TaskSection
-            tasks={tasks}
-            filteredTasks={filteredTasks}
-            loadingTasks={loadingTasks}
-            filterStatus={filterStatus}
-            setFilterStatus={setFilterStatus}
-            filterPriority={filterPriority}
-            setFilterPriority={setFilterPriority}
-            filterCategory={filterCategory}
-            setFilterCategory={setFilterCategory}
-            sortBy={sortBy}
-            setSortBy={setSortBy}
-            activeView={activeView}
-            setActiveView={setActiveView}
-            searchQuery={searchQuery}
-            openNewTaskModal={openNewTaskModal}
-            openEditTaskModal={openEditTaskModal}
-            requestDelete={requestDelete}
-            handleToggleStatus={handleToggleStatus}
-            handleMoveStatus={handleMoveStatus}
-            todayStr={todayStr}
+        {/* Greeting + CTA */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
+          <div>
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{formattedToday}</p>
+            <h1 className="text-2xl font-bold text-slate-100">{greetingTime}, {user?.name || 'there'}</h1>
+            <p className="mt-1 text-slate-400">
+              You have {openCount} open task{openCount === 1 ? '' : 's'}
+              {overdueCount > 0 ? ` and ${overdueCount} overdue.` : '.'}
+            </p>
+          </div>
+          <button
+            onClick={openNewTaskModal}
+            className="flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-500/30 hover:bg-brand-500 transition-all"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            New task
+          </button>
+        </div>
+
+        {/* Metrics overview */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <MetricCard
+            label="Open tasks"
+            value={openCount}
+            subtext="Requires your focus"
+            icon={<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>}
+            color="warning"
           />
-          <ProgressOverview
+          <MetricCard
+            label="Due today"
+            value={dueTodayCount}
+            subtext="Requires immediate attention"
+            icon={<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>}
+            color="warning"
+          />
+          <MetricCard
+            label="Completed"
+            value={completedCount}
+            subtext="All time finished"
+            icon={<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>}
+            color="success"
+          />
+          <MetricCard
+            label="Overdue"
+            value={overdueCount}
+            subtext={overdueCount > 0 ? 'Needs attention' : 'All up to date'}
+            icon={<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>}
+            color="danger"
+          />
+        </div>
+
+        <div className="flex lg:flex-row gap-8">
+          {/* Left: Tasks */}
+          <div className="flex-1">
+            <div className="rounded-xl border border-slate-700 bg-slate-800/50 shadow-sm overflow-hidden">
+              <div className="px-6 py-4 border-b border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-semibold text-slate-100">Tasks</h2>
+                  <span className="flex h-6 items-center rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5">
+                    <span className="text-[10px] font-bold text-slate-300">{completedCount} of {totalCount} done</span>
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* Status tabs */}
+                  <div className="flex gap-1">
+                    {['', 'pending', 'in-progress', 'completed'].map((status) => (
+                      <button
+                        key={status}
+                        onClick={() => setFilterStatus(status)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                          filterStatus === status
+                            ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/30'
+                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'
+                        }`}
+                      >
+                        {status === '' ? 'All' : status.charAt(0).toUpperCase() + status.slice(1)}
+                        {status === '' ? ` (${totalCount})` : status === 'pending' ? ` (${pendingCount})` : status === 'in-progress' ? ` (${inProgressCount})` : ` (${completedCount})`}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <select
+                      value={filterPriority}
+                      onChange={(e) => setFilterPriority(e.target.value)}
+                      className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                    >
+                      <option value="">All priorities</option>
+                      <option value="high">🔥 High</option>
+                      <option value="medium">⚡ Medium</option>
+                      <option value="low">🌱 Low</option>
+                    </select>
+
+                    <select
+                      value={filterCategory}
+                      onChange={(e) => setFilterCategory(e.target.value)}
+                      className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                    >
+                      <option value="">All categories</option>
+                      <option value="Work">💼 Work</option>
+                      <option value="Personal">👤 Personal</option>
+                      <option value="Feature">🚀 Feature</option>
+                      <option value="Bug">🐛 Bug</option>
+                      <option value="Design">🎨 Design</option>
+                    </select>
+
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                    >
+                      <option value="newest">Newest first</option>
+                      <option value="dueDate">Due date</option>
+                    </select>
+
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => setActiveView('list')}
+                        className={`flex h-9 items-center justify-center rounded-lg text-xs font-medium transition-colors ${
+                          activeView === 'list'
+                            ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/30'
+                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'
+                        }`}
+                      >
+                        ≡ List
+                      </button>
+                      <button
+                        onClick={() => setActiveView('board')}
+                        className={`flex h-9 items-center justify-center rounded-lg text-xs font-medium transition-colors ${
+                          activeView === 'board'
+                            ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/30'
+                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'
+                        }`}
+                      >
+                        ▦ Board
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4">
+                {loadingTasks ? (
+                  <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-slate-700 bg-slate-800/30 text-slate-500">
+                    Loading tasks…
+                  </div>
+                ) : activeView === 'board' ? (
+                  <KanbanBoard
+                    tasks={tasks}
+                    filterPriority={filterPriority}
+                    filterCategory={filterCategory}
+                    searchQuery={searchQuery}
+                    onMove={handleMoveStatus}
+                    onEdit={openEditTaskModal}
+                    onDelete={requestDelete}
+                  />
+                ) : (
+                  <TaskList
+                    tasks={tasks}
+                    filterStatus={filterStatus}
+                    filterPriority={filterPriority}
+                    filterCategory={filterCategory}
+                    searchQuery={searchQuery}
+                    todayStr={todayStr}
+                    setFilterStatus={setFilterStatus}
+                    setFilterPriority={setFilterPriority}
+                    setFilterCategory={setFilterCategory}
+                    setSearchQuery={setSearchQuery}
+                    onToggle={handleToggle}
+                    onEdit={openEditTaskModal}
+                    onDelete={requestDelete}
+                    emptyMessage="Your workspace is clear!"
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Progress sidebar */}
+          <ProgressSidebar
             totalCount={totalCount}
             completedCount={completedCount}
+            openCount={openCount}
             inProgressCount={inProgressCount}
             pendingCount={pendingCount}
-            openCount={openCount}
-            completionPercentage={completionPercentage}
           />
         </div>
       </main>
 
       <TaskModal
         isOpen={isModalOpen}
-        editingId={editingId}
-        title={title}
-        setTitle={setTitle}
-        description={description}
-        setDescription={setDescription}
-        status={status}
-        setStatus={setStatus}
-        priority={priority}
-        setPriority={setPriority}
-        category={category}
-        setCategory={setCategory}
-        dueDate={dueDate}
-        setDueDate={setDueDate}
-        taskError={taskError}
-        savingTask={savingTask}
-        handleTaskSubmit={handleTaskSubmit}
-        closeModal={closeModal}
+        onClose={() => setIsModalOpen(false)}
+        task={editingId ? tasks.find((t) => t.id === editingId) : undefined}
+        onSave={handleTaskSave}
       />
-      <DeleteTaskModal
+
+      <DeleteConfirm
+        isOpen={!!taskToDelete}
         task={taskToDelete}
-        error={deleteError}
-        onCancel={cancelDelete}
+        onCancel={() => setTaskToDelete(null)}
         onConfirm={confirmDelete}
+        deleting={deletingId === taskToDelete?.id}
       />
     </div>
   );
