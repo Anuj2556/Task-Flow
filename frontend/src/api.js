@@ -35,7 +35,7 @@ export async function register(name, email, password) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, password })
     });
-  } catch (err) {
+  } catch {
     throw new Error('Unable to connect to backend server. Make sure "npm run dev" is running in the root folder.');
   }
   return await handleResponse(res, 'Registration failed');
@@ -49,7 +49,7 @@ export async function login(email, password) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password })
     });
-  } catch (err) {
+  } catch {
     throw new Error('Unable to connect to backend server. Make sure "npm run dev" is running in the root folder.');
   }
   return await handleResponse(res, 'Login failed');
