@@ -20,7 +20,7 @@ app.use(helmet({
             fontSrc: ["'self'", 'https://fonts.gstatic.com'],
         },
     },
-    crossOriginEmbedderPolicy: false, // allow cross-origin embeds for API consumers
+    crossOriginEmbedderPolicy: false,
 }));
 app.use(cors({
     origin: process.env.FRONTEND_URL || 'http://localhost:5173'
@@ -58,7 +58,12 @@ app.use((err, req, res, next) => {
     res.status(statusCode).json({ message });
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-    console.log(`Server Started Successfully on port ${PORT}`);
-});
+module.exports = app;
+
+// Only start the server when run directly (not when imported for tests)
+if (require.main === module) {
+    const PORT = process.env.PORT || 3000;
+    app.listen(PORT, () => {
+        console.log(`Server Started Successfully on port ${PORT}`);
+    });
+}
