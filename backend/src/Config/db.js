@@ -11,15 +11,17 @@ const pool = mysql.createPool({
     queueLimit: 0
 });
 
-// Test database connection on startup
-(async () => {
-    try {
-        const connection = await pool.getConnection();
-        console.log('MySQL connected successfully');
-        connection.release();
-    } catch (err) {
-        console.error('MySQL connection failed:', err);
-    }
-})();
+// Test database connection on startup (skipped in test mode)
+if (process.env.NODE_ENV !== 'test') {
+    (async () => {
+        try {
+            const connection = await pool.getConnection();
+            console.log('MySQL connected successfully');
+            connection.release();
+        } catch (err) {
+            console.error('MySQL connection failed:', err);
+        }
+    })();
+}
 
 module.exports = pool;
