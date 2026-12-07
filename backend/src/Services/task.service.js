@@ -54,14 +54,15 @@ async function createTask(userId, { title, description, status, priority, catego
 }
 
 async function getAllTasks(userId, query = {}) {
-    const filters = {};
+    const filters = {
+        status: query.status,
+        sortBy: query.sortBy,
+        page: query.page,
+        limit: query.limit
+    };
 
-    if (query.status && ALLOWED_STATUSES.includes(query.status)) {
-        filters.status = query.status;
-    }
-
-    if (query.sortBy === 'dueDate') {
-        filters.sortBy = 'dueDate';
+    if (filters.status && !ALLOWED_STATUSES.includes(filters.status)) {
+        throw new Error('INVALID_STATUS');
     }
 
     return await taskRepo.findTasksByUserId(userId, filters);

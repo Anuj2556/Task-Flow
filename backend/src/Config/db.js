@@ -8,7 +8,10 @@ const pool = mysql.createPool({
     database: process.env.DB_NAME,
     waitForConnections: true,
     connectionLimit: 10,
-    queueLimit: 0
+    queueLimit: 0,
+    // Return DATE columns as strings (YYYY-MM-DD) instead of JS Date objects
+    // to avoid UTC serialization shifting the calendar day in positive timezones.
+    dateStrings: true
 });
 
 // Test database connection on startup
