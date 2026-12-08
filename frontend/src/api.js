@@ -1,6 +1,14 @@
 const API_ORIGIN = import.meta.env.VITE_API_URL?.replace(/\/+$/, '') || '';
 const BASE_URL = `${API_ORIGIN}/api`;
 
+class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 function getAuthHeader() {
   const token = localStorage.getItem('token');
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -19,10 +27,10 @@ async function handleResponse(res, defaultErrorMsg) {
 
   if (!res.ok) {
     if (res.status === 504 || res.status === 502) {
-      throw new Error('Backend server is not running on port 3000. Please start your backend (npm run dev in root).');
+      throw new ApiError('The API server is unavailable. Please try again later.', res.status);
     }
     const message = data && data.message ? data.message : `${defaultErrorMsg} (Status: ${res.status})`;
-    throw new Error(message);
+    throw new ApiError(message, res.status);
   }
 
   return data;
@@ -37,7 +45,7 @@ export async function register(name, email, password) {
       body: JSON.stringify({ name, email, password })
     });
   } catch {
-    throw new Error('Unable to connect to backend server. Make sure "npm run dev" is running in the root folder.');
+    throw new Error('Unable to connect to the API server. Please try again later.');
   }
   return await handleResponse(res, 'Registration failed');
 }
@@ -51,7 +59,7 @@ export async function login(email, password) {
       body: JSON.stringify({ email, password })
     });
   } catch {
-    throw new Error('Unable to connect to backend server. Make sure "npm run dev" is running in the root folder.');
+    throw new Error('Unable to connect to the API server. Please try again later.');
   }
   return await handleResponse(res, 'Login failed');
 }
@@ -70,8 +78,9 @@ export async function fetchTasks(statusFilter = '', sortBy = '', page = 1, limit
   return await handleResponse(res, 'Failed to fetch tasks');
 }
 
-export async function fetchTaskSummary() {
-  const res = await fetch(`${BASE_URL}/tasks/summary`, {
+export async function fetchTaskSummary(today) {
+  const params = new URLSearchParams({ today });
+  const res = await fetch(`${BASE_URL}/tasks/summary?${params.toString()}`, {
     headers: { ...getAuthHeader() }
   });
   return await handleResponse(res, 'Failed to fetch task summary');

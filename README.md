@@ -150,7 +150,7 @@ The canonical MySQL schema is in [`backend/schema.sql`](./backend/schema.sql). I
 | Endpoint | Method | Request Payload / Params | Status Codes | Description |
 | :--- | :---: | :--- | :---: | :--- |
 | `/api/tasks` | `GET` | *None* | `200` | Fetch all tasks belonging to current user |
-| `/api/tasks/summary` | `GET` | *None* | `200` | Fetch unfiltered task counts by status for the current user |
+| `/api/tasks/summary` | `GET` | Optional `today=YYYY-MM-DD` | `200` | Fetch unfiltered task counts by status and due date for the current user |
 | `/api/tasks` | `POST` | `{ title, description, status, priority, category, dueDate }` | `201`, `400` | Create a new task with validation |
 | `/api/tasks/:id` | `GET` | Route param `:id` | `200`, `404` | Fetch a single task by ID |
 | `/api/tasks/:id` | `PUT` | Partial or full task updates | `200`, `400`, `404` | Update task details or move status |
@@ -249,7 +249,7 @@ The lint command reports existing issues separately from the production build.
 Deploy TaskFlow as two Railway services plus a MySQL database:
 
 1. Add a MySQL database to your Railway project.
-2. Create a backend service from this repository. In its Settings, set the **root directory** to `/`, the build command to `npm ci`, the start command to `npm start`, and the health check path to `/health`.
+2. Create a backend service from this repository. In its Settings, set the **root directory** to `/`, the build command to `npm ci`, the start command to `npm start`, and the health check path to `/health` (which checks database connectivity).
 3. Create a frontend service from the same repository. Set its **root directory** to `/frontend`, build command to `npm ci && npm run build`, start command to `npm start`, and health check path to `/`.
 4. Generate a public domain for each app service.
 5. In the backend service, set these variables using Railway references to your MySQL service (replace `MySQL` with its service name):

@@ -54,7 +54,7 @@ async function getAllTasks(req, res) {
 
 async function getTaskSummary(req, res) {
     try {
-        const summary = await taskService.getTaskSummary(req.user.id);
+        const summary = await taskService.getTaskSummary(req.user.id, req.query.today);
         return res.status(200).json({ summary });
     } catch (err) {
         console.error('Get Task Summary Error:', err.message);

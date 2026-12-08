@@ -60,6 +60,10 @@ const taskQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50)
 });
 
+const taskSummaryQuerySchema = z.object({
+  today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()
+});
+
 function validateBody(schema) {
   return function (req, res, next) {
     const result = schema.safeParse(req.body);
@@ -114,5 +118,6 @@ module.exports = {
   taskBodySchema,
   taskUpdateBodySchema,
   taskIdParamSchema,
-  taskQuerySchema
+  taskQuerySchema,
+  taskSummaryQuerySchema
 };

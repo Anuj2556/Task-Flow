@@ -78,8 +78,8 @@ async function getAllTasks(userId, query = {}, repo = taskRepo) {
     return await repo.findTasksByUserId(userId, filters);
 }
 
-async function getTaskSummary(userId, repo = taskRepo) {
-    return await repo.getTaskSummaryByUserId(userId);
+async function getTaskSummary(userId, today = new Date().toISOString().split('T')[0], repo = taskRepo) {
+    return await repo.getTaskSummaryByUserId(userId, today);
 }
 
 async function getTaskById(taskId, userId, repo = taskRepo) {

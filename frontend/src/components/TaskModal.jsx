@@ -49,6 +49,17 @@ export default function TaskModal({
   const [dueDate, setDueDate] = useState(task?.due_date ? task.due_date.split('T')[0] : '');
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setTitle(task?.title || '');
+    setDescription(task?.description || '');
+    setStatus(task?.status || 'pending');
+    setPriority(task?.priority || 'medium');
+    setCategory(task?.category || 'General');
+    setDueDate(task?.due_date ? task.due_date.split('T')[0] : '');
+    setError('');
+  }, [isOpen, task]);
+
   const categories = ['General', 'Work', 'Personal', 'Feature', 'Bug', 'Design'];
 
   async function handleSubmit(e) {

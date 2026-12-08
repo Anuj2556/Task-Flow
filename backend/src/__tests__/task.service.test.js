@@ -127,13 +127,21 @@ describe('Task Service', () => {
 
   describe('getTaskSummary', () => {
     it('returns counts for all tasks belonging to the user', async () => {
-      const summary = { total: 8, completed: 3, inProgress: 2, pending: 3 };
+      const today = '2026-12-08';
+      const summary = {
+        total: 8,
+        completed: 3,
+        inProgress: 2,
+        pending: 3,
+        dueToday: 1,
+        overdue: 2,
+      };
       const repo = {
         getTaskSummaryByUserId: vi.fn(() => Promise.resolve(summary)),
       };
 
-      await expect(getTaskSummary(userId, repo)).resolves.toEqual(summary);
-      expect(repo.getTaskSummaryByUserId).toHaveBeenCalledWith(userId);
+      await expect(getTaskSummary(userId, today, repo)).resolves.toEqual(summary);
+      expect(repo.getTaskSummaryByUserId).toHaveBeenCalledWith(userId, today);
     });
   });
 

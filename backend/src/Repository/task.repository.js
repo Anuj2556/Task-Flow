@@ -56,24 +56,28 @@ async function findTasksByUserId(userId, filters = {}) {
     };
 }
 
-async function getTaskSummaryByUserId(userId) {
+async function getTaskSummaryByUserId(userId, today) {
     const sql = `
         SELECT
             COUNT(*) AS total,
             COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS completed,
             COALESCE(SUM(CASE WHEN status = 'in-progress' THEN 1 ELSE 0 END), 0) AS inProgress,
-            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending
+            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
+            COALESCE(SUM(CASE WHEN due_date = ? AND status <> 'completed' THEN 1 ELSE 0 END), 0) AS dueToday,
+            COALESCE(SUM(CASE WHEN due_date < ? AND status <> 'completed' THEN 1 ELSE 0 END), 0) AS overdue
         FROM tasks
         WHERE user_id = ?
     `;
-    const [rows] = await db.execute(sql, [userId]);
+    const [rows] = await db.execute(sql, [today, today, userId]);
     const summary = rows[0];
 
     return {
         total: Number(summary.total),
         completed: Number(summary.completed),
         inProgress: Number(summary.inProgress),
-        pending: Number(summary.pending)
+        pending: Number(summary.pending),
+        dueToday: Number(summary.dueToday),
+        overdue: Number(summary.overdue)
     };
 }
 

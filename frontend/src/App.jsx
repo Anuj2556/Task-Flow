@@ -10,19 +10,33 @@ import ProgressSidebar from './components/ProgressSidebar';
 import Select from './components/Select';
 import * as api from './api';
 
-const EMPTY_TASK_SUMMARY = { total: 0, completed: 0, inProgress: 0, pending: 0 };
+const EMPTY_TASK_SUMMARY = { total: 0, completed: 0, inProgress: 0, pending: 0, dueToday: 0, overdue: 0 };
 const STATUS_SUMMARY_KEYS = { pending: 'pending', 'in-progress': 'inProgress', completed: 'completed' };
 
-function updateSummaryForStatusChange(summary, fromStatus, toStatus) {
+function updateSummaryForStatusChange(summary, fromStatus, toStatus, task, todayStr) {
   const fromKey = STATUS_SUMMARY_KEYS[fromStatus];
   const toKey = STATUS_SUMMARY_KEYS[toStatus];
   if (!fromKey || !toKey || fromStatus === toStatus) return summary;
 
-  return {
+  const updated = {
     ...summary,
     [fromKey]: Math.max(0, summary[fromKey] - 1),
     [toKey]: summary[toKey] + 1,
   };
+  const dueDate = task?.due_date?.split('T')[0];
+  const dueCountChange = fromStatus === 'completed' && toStatus !== 'completed'
+    ? 1
+    : fromStatus !== 'completed' && toStatus === 'completed'
+      ? -1
+      : 0;
+
+  if (dueCountChange && dueDate === todayStr) {
+    updated.dueToday = Math.max(0, summary.dueToday + dueCountChange);
+  }
+  if (dueCountChange && dueDate && dueDate < todayStr) {
+    updated.overdue = Math.max(0, summary.overdue + dueCountChange);
+  }
+  return updated;
 }
 
 function updateFilteredPagination(pagination, totalChange) {
@@ -64,6 +78,7 @@ export default function App() {
   const [filterPriority, setFilterPriority] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
   const [activeView, setActiveView] = useState('list');
+  const todayStr = useMemo(() => new Date().toLocaleDateString('en-CA'), []);
 
   // Task modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -88,7 +103,7 @@ export default function App() {
     try {
       const [tasksResult, summaryResult] = await Promise.allSettled([
         api.fetchTasks(filterStatus, sortBy, pagination.page, pagination.limit),
-        api.fetchTaskSummary(),
+        api.fetchTaskSummary(todayStr),
       ]);
       if (requestId !== tasksRequestId.current) return;
       if (tasksResult.status === 'rejected') throw tasksResult.reason;
@@ -112,7 +127,7 @@ export default function App() {
     } catch (err) {
       if (requestId !== tasksRequestId.current) return;
       console.error(err);
-      if (err.status === 401 || err.message?.includes('token') || err.message?.includes('denied')) {
+      if (err.status === 401) {
         handleLogout();
       } else {
         setTaskError('Unable to load tasks. Please check your connection and try again.');
@@ -120,7 +135,7 @@ export default function App() {
     } finally {
       if (requestId === tasksRequestId.current) setLoadingTasks(false);
     }
-  }, [filterStatus, sortBy, pagination.page, pagination.limit]);
+  }, [filterStatus, sortBy, pagination.page, pagination.limit, todayStr]);
 
   // Load tasks
   useEffect(() => {
@@ -168,7 +183,7 @@ export default function App() {
     setTasks(current => current.map(task =>
       task.id === taskId ? { ...task, status: nextStatus } : task
     ));
-    setTaskSummary(current => updateSummaryForStatusChange(current, previousStatus, nextStatus));
+    setTaskSummary(current => updateSummaryForStatusChange(current, previousStatus, nextStatus, currentTask, todayStr));
     if (leavesFilteredStatus) {
       setPagination(current => updateFilteredPagination(current, -1));
     }
@@ -180,7 +195,7 @@ export default function App() {
           ? { ...task, status: previousStatus }
           : task
       ));
-      setTaskSummary(current => updateSummaryForStatusChange(current, nextStatus, previousStatus));
+      setTaskSummary(current => updateSummaryForStatusChange(current, nextStatus, previousStatus, currentTask, todayStr));
       if (leavesFilteredStatus) {
         setPagination(current => updateFilteredPagination(current, 1));
       }
@@ -206,11 +221,11 @@ export default function App() {
     loadTasks();
   }
 
-  async function handleMoveStatus(taskId, currentTask, targetStatus) {
+  function handleMoveStatus(taskId, currentTask, targetStatus) {
     handleStatusChange(taskId, currentTask, targetStatus);
   }
 
-  async function handleToggle(taskId, status) {
+  function handleToggle(taskId, status) {
     const task = tasks.find(current => current.id === taskId);
     handleStatusChange(taskId, task, status);
   }
@@ -234,18 +249,13 @@ export default function App() {
   }
 
   // Progress counts are independent of the current task filters and page.
-  const todayStr = useMemo(() => new Date().toLocaleDateString('en-CA'), []);
   const totalCount = taskSummary.total;
   const completedCount = taskSummary.completed;
   const openCount = totalCount - completedCount;
   const inProgressCount = taskSummary.inProgress;
   const pendingCount = taskSummary.pending;
-  const dueTodayCount = tasks.filter(
-    (t) => t.due_date && t.due_date.split('T')[0] === todayStr && t.status !== 'completed'
-  ).length;
-  const overdueCount = tasks.filter(
-    (t) => t.due_date && t.due_date.split('T')[0] < todayStr && t.status !== 'completed'
-  ).length;
+  const dueTodayCount = taskSummary.dueToday;
+  const overdueCount = taskSummary.overdue;
 
   const formattedToday = useMemo(() => {
     return new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
