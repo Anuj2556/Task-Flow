@@ -1,4 +1,5 @@
-const BASE_URL = '/api';
+const API_ORIGIN = import.meta.env.VITE_API_URL?.replace(/\/+$/, '') || '';
+const BASE_URL = `${API_ORIGIN}/api`;
 
 function getAuthHeader() {
   const token = localStorage.getItem('token');
