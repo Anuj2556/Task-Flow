@@ -61,12 +61,6 @@ export default function App() {
   const loadTasks = useCallback(async () => {
     setLoadingTasks(true);
     try {
-<<<<<<< HEAD
-      // Always fetch the full list (no status filter) so the header counts and
-      // progress ring stay accurate; filtering happens client-side in TaskList/KanbanBoard.
-      const data = await api.fetchTasks('', sortBy);
-      setTasks(data);
-=======
       const data = await api.fetchTasks(filterStatus, sortBy, pagination.page, pagination.limit);
       setTasks(data.tasks || []);
       setPagination({
@@ -75,7 +69,6 @@ export default function App() {
         limit: data.pagination?.limit ?? 50,
         totalPages: data.pagination?.totalPages ?? 0
       });
->>>>>>> f7b229d9764f8b72a86f50bc642d28354f625d74
       setTaskError('');
     } catch (err) {
       console.error(err);
@@ -87,11 +80,7 @@ export default function App() {
     } finally {
       setLoadingTasks(false);
     }
-<<<<<<< HEAD
-  }, [sortBy]);
-=======
   }, [filterStatus, sortBy, pagination.page, pagination.limit]);
->>>>>>> f7b229d9764f8b72a86f50bc642d28354f625d74
 
   // Load tasks
   useEffect(() => {
