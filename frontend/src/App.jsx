@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Navbar from './components/Navbar';
 import AuthForm from './components/AuthForm';
 import MetricCard from './components/MetricCard';
@@ -11,6 +11,30 @@ import Select from './components/Select';
 import * as api from './api';
 
 const EMPTY_TASK_SUMMARY = { total: 0, completed: 0, inProgress: 0, pending: 0 };
+const STATUS_SUMMARY_KEYS = { pending: 'pending', 'in-progress': 'inProgress', completed: 'completed' };
+
+function updateSummaryForStatusChange(summary, fromStatus, toStatus) {
+  const fromKey = STATUS_SUMMARY_KEYS[fromStatus];
+  const toKey = STATUS_SUMMARY_KEYS[toStatus];
+  if (!fromKey || !toKey || fromStatus === toStatus) return summary;
+
+  return {
+    ...summary,
+    [fromKey]: Math.max(0, summary[fromKey] - 1),
+    [toKey]: summary[toKey] + 1,
+  };
+}
+
+function updateFilteredPagination(pagination, totalChange) {
+  const total = Math.max(0, pagination.total + totalChange);
+  const totalPages = Math.ceil(total / pagination.limit);
+  return {
+    ...pagination,
+    total,
+    totalPages,
+    page: Math.min(pagination.page, Math.max(totalPages, 1)),
+  };
+}
 
 export default function App() {
   // Theme
@@ -32,6 +56,7 @@ export default function App() {
   const [tasks, setTasks] = useState([]);
   const [taskSummary, setTaskSummary] = useState(EMPTY_TASK_SUMMARY);
   const [loadingTasks, setLoadingTasks] = useState(false);
+  const [loadedFilterStatus, setLoadedFilterStatus] = useState('');
   const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 50, totalPages: 0 });
   const [filterStatus, setFilterStatus] = useState('');
   const [sortBy, setSortBy] = useState('newest');
@@ -48,6 +73,7 @@ export default function App() {
   // Delete confirm state
   const [taskToDelete, setTaskToDelete] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const tasksRequestId = useRef(0);
 
   // Apply theme
   useEffect(() => {
@@ -56,31 +82,35 @@ export default function App() {
     localStorage.setItem('taskflow_theme', theme);
   }, [theme]);
 
-  // Reset page when filters change
-  useEffect(() => {
-    setPagination(prev => ({ ...prev, page: 1 }));
-  }, [filterStatus, sortBy, filterPriority, filterCategory, searchQuery]);
-
   const loadTasks = useCallback(async () => {
+    const requestId = ++tasksRequestId.current;
     setLoadingTasks(true);
     try {
-      const data = await api.fetchTasks(filterStatus, sortBy, pagination.page, pagination.limit);
+      const [tasksResult, summaryResult] = await Promise.allSettled([
+        api.fetchTasks(filterStatus, sortBy, pagination.page, pagination.limit),
+        api.fetchTaskSummary(),
+      ]);
+      if (requestId !== tasksRequestId.current) return;
+      if (tasksResult.status === 'rejected') throw tasksResult.reason;
+
+      const data = tasksResult.value;
       setTasks(data.tasks || []);
+      setLoadedFilterStatus(filterStatus);
       setPagination({
         total: data.pagination?.total ?? 0,
         page: data.pagination?.page ?? 1,
         limit: data.pagination?.limit ?? 50,
         totalPages: data.pagination?.totalPages ?? 0
       });
-      setTaskError('');
-      try {
-        const summaryData = await api.fetchTaskSummary();
-        setTaskSummary(summaryData.summary);
-      } catch (err) {
-        console.error(err);
+      if (summaryResult.status === 'fulfilled') {
+        setTaskSummary(summaryResult.value.summary);
+        setTaskError('');
+      } else {
+        console.error(summaryResult.reason);
         setTaskError('Unable to load the progress overview. Please try again.');
       }
     } catch (err) {
+      if (requestId !== tasksRequestId.current) return;
       console.error(err);
       if (err.status === 401 || err.message?.includes('token') || err.message?.includes('denied')) {
         handleLogout();
@@ -88,7 +118,7 @@ export default function App() {
         setTaskError('Unable to load tasks. Please check your connection and try again.');
       }
     } finally {
-      setLoadingTasks(false);
+      if (requestId === tasksRequestId.current) setLoadingTasks(false);
     }
   }, [filterStatus, sortBy, pagination.page, pagination.limit]);
 
@@ -112,8 +142,50 @@ export default function App() {
     setUser(null);
     setTasks([]);
     setTaskSummary(EMPTY_TASK_SUMMARY);
+    setLoadedFilterStatus('');
+    tasksRequestId.current += 1;
+    setLoadingTasks(false);
     setIsModalOpen(false);
     setTaskToDelete(null);
+  }
+
+  function resetToFirstPage() {
+    setPagination(prev => prev.page === 1 ? prev : { ...prev, page: 1 });
+  }
+
+  function handleStatusFilterChange(status) {
+    setFilterStatus(status);
+    resetToFirstPage();
+  }
+
+  function handleStatusChange(taskId, currentTask, nextStatus) {
+    if (!currentTask || currentTask.status === nextStatus) return;
+
+    const previousStatus = currentTask.status;
+    const leavesFilteredStatus = filterStatus && previousStatus === filterStatus && nextStatus !== filterStatus;
+
+    setTaskError('');
+    setTasks(current => current.map(task =>
+      task.id === taskId ? { ...task, status: nextStatus } : task
+    ));
+    setTaskSummary(current => updateSummaryForStatusChange(current, previousStatus, nextStatus));
+    if (leavesFilteredStatus) {
+      setPagination(current => updateFilteredPagination(current, -1));
+    }
+
+    api.updateTask(taskId, { status: nextStatus }).catch(err => {
+      console.error(err);
+      setTasks(current => current.map(task =>
+        task.id === taskId && task.status === nextStatus
+          ? { ...task, status: previousStatus }
+          : task
+      ));
+      setTaskSummary(current => updateSummaryForStatusChange(current, nextStatus, previousStatus));
+      if (leavesFilteredStatus) {
+        setPagination(current => updateFilteredPagination(current, 1));
+      }
+      setTaskError(err.message || 'Unable to update task status. Please try again.');
+    });
   }
 
   // Task helpers
@@ -135,29 +207,12 @@ export default function App() {
   }
 
   async function handleMoveStatus(taskId, currentTask, targetStatus) {
-    try {
-      await api.updateTask(taskId, {
-        title: currentTask.title,
-        description: currentTask.description,
-        status: targetStatus,
-        priority: currentTask.priority || 'medium',
-        category: currentTask.category || 'General',
-        dueDate: currentTask.due_date ? currentTask.due_date.split('T')[0] : null,
-      });
-      loadTasks();
-    } catch (err) {
-      console.error(err);
-    }
+    handleStatusChange(taskId, currentTask, targetStatus);
   }
 
   async function handleToggle(taskId, status) {
-    try {
-      await api.updateTask(taskId, { status });
-      loadTasks();
-    } catch (err) {
-      console.error(err);
-      setTaskError(err.message || 'Unable to update task status. Please try again.');
-    }
+    const task = tasks.find(current => current.id === taskId);
+    handleStatusChange(taskId, task, status);
   }
 
   function requestDelete(id, title) {
@@ -299,7 +354,10 @@ export default function App() {
                     <input
                       type="search"
                       value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        resetToFirstPage();
+                      }}
                       placeholder="Search tasks..."
                       aria-label="Search tasks"
                       className="min-h-[36px] w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-slate-700 placeholder-slate-400 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:min-h-0 sm:py-1.5 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:placeholder-slate-500"
@@ -311,7 +369,7 @@ export default function App() {
                     {['', 'pending', 'in-progress', 'completed'].map((status) => (
                       <button
                         key={status}
-                        onClick={() => setFilterStatus(status)}
+                        onClick={() => handleStatusFilterChange(status)}
                         className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:py-1.5 ${
                           filterStatus === status
                             ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/30'
@@ -328,7 +386,10 @@ export default function App() {
                     <div className="w-[calc(50%-0.25rem)] sm:w-40">
                       <Select
                         value={filterPriority}
-                        onChange={setFilterPriority}
+                        onChange={(value) => {
+                          setFilterPriority(value);
+                          resetToFirstPage();
+                        }}
                         variant="sm"
                         ariaLabel="Filter by priority"
                         options={[
@@ -343,7 +404,10 @@ export default function App() {
                     <div className="w-[calc(50%-0.25rem)] sm:w-40">
                       <Select
                         value={filterCategory}
-                        onChange={setFilterCategory}
+                        onChange={(value) => {
+                          setFilterCategory(value);
+                          resetToFirstPage();
+                        }}
                         variant="sm"
                         ariaLabel="Filter by category"
                         options={[
@@ -360,7 +424,10 @@ export default function App() {
                     <div className="w-full sm:w-36">
                       <Select
                         value={sortBy}
-                        onChange={setSortBy}
+                        onChange={(value) => {
+                          setSortBy(value);
+                          resetToFirstPage();
+                        }}
                         variant="sm"
                         ariaLabel="Sort tasks"
                         options={[
@@ -397,13 +464,14 @@ export default function App() {
               </div>
 
               <div className="p-4">
-                {loadingTasks ? (
+                {loadingTasks && tasks.length === 0 ? (
                   <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/30 dark:text-slate-400">
                     Loading tasks…
                   </div>
                 ) : activeView === 'board' ? (
                   <KanbanBoard
                     tasks={tasks}
+                    filterStatus={loadedFilterStatus}
                     filterPriority={filterPriority}
                     filterCategory={filterCategory}
                     searchQuery={searchQuery}
@@ -414,15 +482,11 @@ export default function App() {
                 ) : (
                   <TaskList
                     tasks={tasks}
-                    filterStatus={filterStatus}
+                    filterStatus={loadedFilterStatus}
                     filterPriority={filterPriority}
                     filterCategory={filterCategory}
                     searchQuery={searchQuery}
                     todayStr={todayStr}
-                    setFilterStatus={setFilterStatus}
-                    setFilterPriority={setFilterPriority}
-                    setFilterCategory={setFilterCategory}
-                    setSearchQuery={setSearchQuery}
                     onToggle={handleToggle}
                     onEdit={openEditTaskModal}
                     onDelete={requestDelete}

@@ -8,6 +8,7 @@ const COLUMNS = [
 
 export default function KanbanBoard({
   tasks,
+  filterStatus,
   filterPriority,
   filterCategory,
   searchQuery,
@@ -16,6 +17,7 @@ export default function KanbanBoard({
   onDelete,
 }) {
   const filteredTasks = tasks.filter((t) => {
+    if (filterStatus && t.status !== filterStatus) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchTitle = t.title?.toLowerCase().includes(q);
