@@ -1,13 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <!-- Minimalist Geometric Mask/Background -->
-  <rect width="32" height="32" rx="7" fill="#09090b" stroke="#27272a" stroke-width="1.2"/>
-  
-  <!-- Subtle back plane for depth -->
-  <path d="M7 10.5C7 9.67157 7.67157 9 8.5 9H17.5C18.3284 9 19 9.67157 19 10.5V19.5C19 20.3284 18.3284 21 17.5 21H8.5C7.67157 21 7 20.3284 7 19.5V10.5Z" fill="#18181b" stroke="#3f3f46" stroke-width="1.2"/>
-  
-  <!-- Primary geometric foreground plate with angled cut (Linear style) -->
-  <path d="M13 14.5C13 13.6716 13.6716 13 14.5 13H23.5C24.3284 13 25 13.6716 25 14.5V23.5C25 24.3284 24.3284 25 23.5 25H14.5C13.6716 25 13 24.3284 13 23.5V14.5Z" fill="#18181b" stroke="#71717a" stroke-width="1.2"/>
-  
-  <!-- Precision Checkmark / Vector Accent -->
-  <path d="M16 19.5L18.5 22L22.5 16.5" stroke="#fafafa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="orbit" x1="8" y1="6" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6ee7b7"/>
+      <stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Graphite tile -->
+  <rect width="32" height="32" rx="8" fill="#171717"/>
+  <rect x="0.6" y="0.6" width="30.8" height="30.8" rx="7.4" stroke="#404040" stroke-opacity="0.9" stroke-width="1.2"/>
+
+  <!-- Progress orbit with a gap -->
+  <path d="M21.5 6.5a11 11 0 1 1-11 0" stroke="url(#orbit)" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="16" cy="5.4" r="1.9" fill="#34d399"/>
+
+  <!-- Check inside -->
+  <path d="m11.4 15.8 3.2 3.4 6.2-7" stroke="#fafafa" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -7,6 +7,7 @@ import KanbanBoard from './components/KanbanBoard';
 import TaskModal from './components/TaskModal';
 import DeleteConfirm from './components/DeleteConfirm';
 import ProgressSidebar from './components/ProgressSidebar';
+import Select from './components/Select';
 import * as api from './api';
 
 export default function App() {
@@ -54,7 +55,9 @@ export default function App() {
   const loadTasks = useCallback(async () => {
     setLoadingTasks(true);
     try {
-      const data = await api.fetchTasks(filterStatus, sortBy);
+      // Always fetch the full list (no status filter) so the header counts and
+      // progress ring stay accurate; filtering happens client-side in TaskList/KanbanBoard.
+      const data = await api.fetchTasks('', sortBy);
       setTasks(data);
       setTaskError('');
     } catch (err) {
@@ -67,7 +70,7 @@ export default function App() {
     } finally {
       setLoadingTasks(false);
     }
-  }, [filterStatus, sortBy]);
+  }, [sortBy]);
 
   // Load tasks
   useEffect(() => {
@@ -189,30 +192,30 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100">
+    <div className="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
       <Navbar user={user} theme={theme} setTheme={setTheme} onLogout={handleLogout} />
 
-      <main className="mx-auto max-w-7xl px-6 py-8">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         {/* Error banner */}
         {taskError && (
-          <div className="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-red-200 text-sm">
+          <div role="alert" className="mb-6 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-200">
             {taskError}
           </div>
         )}
 
         {/* Greeting + CTA */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
-          <div>
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{formattedToday}</p>
-            <h1 className="text-2xl font-bold text-slate-100">{greetingTime}, {user?.name || 'there'}</h1>
-            <p className="mt-1 text-slate-400">
+        <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{formattedToday}</p>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{greetingTime}, {user?.name || 'there'}</h1>
+            <p className="mt-1 text-slate-500 dark:text-slate-400">
               You have {openCount} open task{openCount === 1 ? '' : 's'}
               {overdueCount > 0 ? ` and ${overdueCount} overdue.` : '.'}
             </p>
           </div>
           <button
             onClick={openNewTaskModal}
-            className="flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-500/30 hover:bg-brand-500 transition-all"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-500/30 hover:bg-brand-500 transition-all sm:w-auto"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -222,7 +225,7 @@ export default function App() {
         </div>
 
         {/* Metrics overview */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           <MetricCard
             label="Open tasks"
             value={openCount}
@@ -253,29 +256,44 @@ export default function App() {
           />
         </div>
 
-        <div className="flex lg:flex-row gap-8">
+        <div className="flex flex-col gap-8 lg:flex-row">
           {/* Left: Tasks */}
-          <div className="flex-1">
-            <div className="rounded-xl border border-slate-700 bg-slate-800/50 shadow-sm overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800/50">
+              <div className="flex flex-col gap-4 border-b border-slate-200 px-4 py-4 sm:px-6 md:flex-row md:items-center md:justify-between dark:border-slate-700">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-slate-100">Tasks</h2>
-                  <span className="flex h-6 items-center rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5">
-                    <span className="text-[10px] font-bold text-slate-300">{completedCount} of {totalCount} done</span>
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Tasks</h2>
+                  <span className="flex shrink-0 items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 dark:border-slate-700 dark:bg-slate-900">
+                    <span className="text-[10px] font-bold leading-5 text-slate-600 dark:text-slate-300">{completedCount} of {totalCount} done</span>
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                  {/* Search */}
+                  <div className="relative w-full sm:w-52">
+                    <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" />
+                    </svg>
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search tasks..."
+                      aria-label="Search tasks"
+                      className="min-h-[36px] w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-slate-700 placeholder-slate-400 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:min-h-0 sm:py-1.5 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:placeholder-slate-500"
+                    />
+                  </div>
+
                   {/* Status tabs */}
-                  <div className="flex gap-1">
+                  <div className="flex flex-wrap gap-1">
                     {['', 'pending', 'in-progress', 'completed'].map((status) => (
                       <button
                         key={status}
                         onClick={() => setFilterStatus(status)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                        className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:py-1.5 ${
                           filterStatus === status
                             ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/30'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'
+                            : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200'
                         }`}
                       >
                         {status === '' ? 'All' : status.charAt(0).toUpperCase() + status.slice(1)}
@@ -284,57 +302,69 @@ export default function App() {
                     ))}
                   </div>
 
-                  <div className="flex gap-2">
-                    <select
-                      value={filterPriority}
-                      onChange={(e) => setFilterPriority(e.target.value)}
-                      className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
-                    >
-                      <option value="">All priorities</option>
-                      <option value="high">🔥 High</option>
-                      <option value="medium">⚡ Medium</option>
-                      <option value="low">🌱 Low</option>
-                    </select>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="w-[calc(50%-0.25rem)] sm:w-40">
+                      <Select
+                        value={filterPriority}
+                        onChange={setFilterPriority}
+                        variant="sm"
+                        ariaLabel="Filter by priority"
+                        options={[
+                          { value: '', label: 'All priorities' },
+                          { value: 'high', label: '🔥 High' },
+                          { value: 'medium', label: '⚡ Medium' },
+                          { value: 'low', label: '🌱 Low' },
+                        ]}
+                      />
+                    </div>
 
-                    <select
-                      value={filterCategory}
-                      onChange={(e) => setFilterCategory(e.target.value)}
-                      className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
-                    >
-                      <option value="">All categories</option>
-                      <option value="Work">💼 Work</option>
-                      <option value="Personal">👤 Personal</option>
-                      <option value="Feature">🚀 Feature</option>
-                      <option value="Bug">🐛 Bug</option>
-                      <option value="Design">🎨 Design</option>
-                    </select>
+                    <div className="w-[calc(50%-0.25rem)] sm:w-40">
+                      <Select
+                        value={filterCategory}
+                        onChange={setFilterCategory}
+                        variant="sm"
+                        ariaLabel="Filter by category"
+                        options={[
+                          { value: '', label: 'All categories' },
+                          { value: 'Work', label: '💼 Work' },
+                          { value: 'Personal', label: '👤 Personal' },
+                          { value: 'Feature', label: '🚀 Feature' },
+                          { value: 'Bug', label: '🐛 Bug' },
+                          { value: 'Design', label: '🎨 Design' },
+                        ]}
+                      />
+                    </div>
 
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value)}
-                      className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
-                    >
-                      <option value="newest">Newest first</option>
-                      <option value="dueDate">Due date</option>
-                    </select>
+                    <div className="w-full sm:w-36">
+                      <Select
+                        value={sortBy}
+                        onChange={setSortBy}
+                        variant="sm"
+                        ariaLabel="Sort tasks"
+                        options={[
+                          { value: 'newest', label: 'Newest first' },
+                          { value: 'dueDate', label: 'Due date' },
+                        ]}
+                      />
+                    </div>
 
                     <div className="flex gap-1">
                       <button
                         onClick={() => setActiveView('list')}
-                        className={`flex h-9 items-center justify-center rounded-lg text-xs font-medium transition-colors ${
+                        className={`flex h-9 items-center justify-center rounded-lg px-3 text-xs font-medium transition-colors ${
                           activeView === 'list'
                             ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/30'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'
+                            : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200'
                         }`}
                       >
                         ≡ List
                       </button>
                       <button
                         onClick={() => setActiveView('board')}
-                        className={`flex h-9 items-center justify-center rounded-lg text-xs font-medium transition-colors ${
+                        className={`flex h-9 items-center justify-center rounded-lg px-3 text-xs font-medium transition-colors ${
                           activeView === 'board'
                             ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/30'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'
+                            : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200'
                         }`}
                       >
                         ▦ Board
@@ -346,7 +376,7 @@ export default function App() {
 
               <div className="p-4">
                 {loadingTasks ? (
-                  <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-slate-700 bg-slate-800/30 text-slate-500">
+                  <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/30 dark:text-slate-400">
                     Loading tasks…
                   </div>
                 ) : activeView === 'board' ? (

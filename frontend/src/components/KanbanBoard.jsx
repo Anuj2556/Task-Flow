@@ -1,9 +1,9 @@
 import KanbanCard from './KanbanCard';
 
 const COLUMNS = [
-  { id: 'pending', title: 'To Do', color: 'border-amber-500/20 text-amber-400', bg: 'bg-amber-500/10' },
-  { id: 'in-progress', title: 'In Progress', color: 'border-slate-500/20 text-slate-400', bg: 'bg-slate-500/10' },
-  { id: 'completed', title: 'Done', color: 'border-emerald-500/20 text-emerald-400', bg: 'bg-emerald-500/10' },
+  { id: 'pending', title: 'To Do', color: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400' },
+  { id: 'in-progress', title: 'In Progress', color: 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-500/20 dark:bg-slate-500/10 dark:text-slate-400' },
+  { id: 'completed', title: 'Done', color: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400' },
 ];
 
 export default function KanbanBoard({
@@ -34,16 +34,16 @@ export default function KanbanBoard({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {COLUMNS.map((col) => (
         <div key={col.id} className="flex flex-col gap-3">
-          <div className={`flex items-center gap-2 rounded-lg border border-transparent px-3 py-2 ${col.bg} ${col.color}`}>
+          <div className={`flex items-center gap-2 rounded-lg border px-3 py-2 ${col.color}`}>
             <span className="text-sm font-semibold">{col.title}</span>
-            <span className="ml-auto text-xs font-medium text-slate-400">
+            <span className="ml-auto rounded-full bg-white/70 px-2 py-0.5 text-xs font-semibold dark:bg-slate-900/50">
               {tasksByStatus[col.id].length}
             </span>
           </div>
-          <div className="flex-1 min-h-[200px] flex flex-col gap-2 p-2 rounded-xl border border-slate-700 bg-slate-800/40">
+          <div className="flex min-h-[160px] flex-1 flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/40">
             {tasksByStatus[col.id].map((t) => (
               <KanbanCard
                 key={t.id}
@@ -54,8 +54,8 @@ export default function KanbanBoard({
               />
             ))}
             {tasksByStatus[col.id].length === 0 && (
-              <div className="flex-1 flex items-center justify-center py-4">
-                <span className="text-xs text-slate-500">Empty</span>
+              <div className="flex flex-1 items-center justify-center py-4">
+                <span className="text-xs text-slate-400 dark:text-slate-500">Empty</span>
               </div>
             )}
           </div>

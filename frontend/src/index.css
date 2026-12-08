@@ -5,10 +5,26 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    overflow-x: hidden;
   }
 
   body {
-    @apply antialiased selection:bg-brand-500 selection:text-white;
+    @apply bg-slate-100 text-slate-900 antialiased dark:bg-slate-900 dark:text-slate-100;
+    min-height: 100dvh;
+    accent-color: #059669;
+  }
+
+  ::selection {
+    @apply bg-brand-500 text-white;
   }
 
   /* Focus-visible ring for accessibility (replaces outline: none) */
@@ -17,7 +33,7 @@
   select:focus-visible,
   textarea:focus-visible,
   a:focus-visible {
-    @apply outline-none ring-2 ring-brand-500 ring-offset-2 rounded-md;
+    @apply rounded-md outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-slate-100 dark:ring-offset-slate-900;
   }
 
   /* Ensure inputs/selects/textarea inherit font */
@@ -27,10 +43,102 @@
   button {
     font-family: inherit;
   }
+
+  /* Align the native date icon with the custom select chevron (14px inset) */
+  input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.5;
+    margin: 0;
+    padding: 0;
+    border-radius: 4px;
+    transition: opacity 0.15s ease;
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator:hover {
+    opacity: 0.85;
+  }
+
+  html.dark input[type='date']::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(1.35);
+    opacity: 0.6;
+  }
+
+  /* Keep the search clear button visible on the graphite theme */
+  html.dark input[type='search']::-webkit-search-cancel-button {
+    filter: invert(1) brightness(1.4);
+    opacity: 0.6;
+  }
+
+  /* Custom scrollbar — page and any scroll container, both themes */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 148, 148, 0.55) transparent;
+  }
+
+  html.dark * {
+    scrollbar-color: rgba(115, 115, 115, 0.65) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 148, 148, 0.5);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(115, 115, 115, 0.7);
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  html.dark ::-webkit-scrollbar-thumb {
+    background-color: rgba(115, 115, 115, 0.6);
+    background-clip: content-box;
+  }
+
+  html.dark ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(163, 163, 163, 0.65);
+    background-clip: content-box;
+  }
 }
 
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+
+  /* Slimmer scrollbar for modal bodies */
+  .nice-scroll {
+    scrollbar-width: thin;
+  }
+
+  .nice-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .nice-scroll::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 148, 148, 0.55);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  html.dark .nice-scroll::-webkit-scrollbar-thumb {
+    background-color: rgba(115, 115, 115, 0.7);
+    background-clip: content-box;
   }
 }

@@ -7,7 +7,7 @@ const statuses = [
 
 const columns = [
   { status: 'pending', title: 'To do', dot: 'bg-amber-500' },
-  { status: 'in-progress', title: 'In progress', dot: 'bg-indigo-500' },
+  { status: 'in-progress', title: 'In progress', dot: 'bg-emerald-500' },
   { status: 'completed', title: 'Done', dot: 'bg-emerald-500' },
 ];
 
@@ -25,12 +25,12 @@ function TaskCard({ task, todayStr, onEdit, onDelete, onToggle, onMove, board = 
         : '';
 
   return (
-    <article className={`group rounded-xl border border-slate-200 bg-white p-4 transition hover:border-indigo-200 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 ${completed ? 'opacity-75' : ''}`}>
+    <article className={`group rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-200 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 ${completed ? 'opacity-75' : ''}`}>
       <div className="flex items-start gap-3">
         {!board && (
           <button
             type="button"
-            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${completed ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 text-transparent hover:border-indigo-500 dark:border-slate-600'}`}
+            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${completed ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 text-transparent hover:border-emerald-500 dark:border-slate-600'}`}
             onClick={() => onToggle(task)}
             title={completed ? 'Mark as pending' : 'Mark as done'}
             aria-label={completed ? `Mark ${task.title} as pending` : `Mark ${task.title} as done`}
@@ -77,7 +77,7 @@ function TaskCard({ task, todayStr, onEdit, onDelete, onToggle, onMove, board = 
           )}
 
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${task.priority === 'high' ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300' : task.priority === 'low' ? 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300' : 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300'}`}>
+            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${task.priority === 'high' ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300' : task.priority === 'low' ? 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300' : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300'}`}>
               {task.priority || 'medium'}
             </span>
             {task.category && task.category !== 'General' && (
@@ -91,7 +91,7 @@ function TaskCard({ task, todayStr, onEdit, onDelete, onToggle, onMove, board = 
               </span>
             )}
             {!board && (
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${completed ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : task.status === 'in-progress' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'}`}>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${completed ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : task.status === 'in-progress' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'}`}>
                 {task.status === 'in-progress' ? 'In progress' : completed ? 'Completed' : 'Pending'}
               </span>
             )}
@@ -105,7 +105,7 @@ function TaskCard({ task, todayStr, onEdit, onDelete, onToggle, onMove, board = 
                 </button>
               )}
               {task.status !== 'in-progress' && (
-                <button type="button" onClick={() => onMove(task.id, task, 'in-progress')} className="rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-950">
+                <button type="button" onClick={() => onMove(task.id, task, 'in-progress')} className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950">
                   → In progress
                 </button>
               )}
@@ -145,7 +145,7 @@ export default function TaskSection({
   todayStr,
 }) {
   const countByStatus = (status) => tasks.filter((task) => !status || task.status === status).length;
-  const selectClasses = 'min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200';
+  const selectClasses = 'min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200';
 
   return (
     <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-200/50 sm:p-5 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/10">
@@ -179,7 +179,7 @@ export default function TaskSection({
               type="button"
               onClick={() => setFilterStatus(status.value)}
               aria-pressed={filterStatus === status.value}
-              className={`shrink-0 rounded-xl px-3 py-2 text-xs font-semibold transition ${filterStatus === status.value ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'}`}
+              className={`shrink-0 rounded-xl px-3 py-2 text-xs font-semibold transition ${filterStatus === status.value ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'}`}
             >
               {status.label} <span className="ml-1 opacity-75">{countByStatus(status.value)}</span>
             </button>
@@ -206,7 +206,7 @@ export default function TaskSection({
 
       {loadingTasks ? (
         <div className="flex min-h-56 items-center justify-center text-sm text-slate-500 dark:text-slate-400">
-          <span className="mr-3 h-5 w-5 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
+          <span className="mr-3 h-5 w-5 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-600" />
           Loading tasks…
         </div>
       ) : filteredTasks.length === 0 ? (
@@ -217,7 +217,7 @@ export default function TaskSection({
             {searchQuery ? `No tasks match “${searchQuery}”.` : tasks.length === 0 ? 'Add a task to get your day moving.' : 'Try changing your filters to see more tasks.'}
           </p>
           {tasks.length === 0 && (
-            <button type="button" onClick={openNewTaskModal} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700">
+            <button type="button" onClick={openNewTaskModal} className="mt-4 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">
               Create a task
             </button>
           )}

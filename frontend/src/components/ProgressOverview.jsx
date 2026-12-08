@@ -57,7 +57,7 @@ export default function ProgressOverview({
         {totalCount > 0 && (
           <>
             <span className="bg-emerald-500 transition-all" style={{ width: `${(completedCount / totalCount) * 100}%` }} />
-            <span className="bg-indigo-500 transition-all" style={{ width: `${(inProgressCount / totalCount) * 100}%` }} />
+            <span className="bg-emerald-500 transition-all" style={{ width: `${(inProgressCount / totalCount) * 100}%` }} />
             <span className="bg-amber-400 transition-all" style={{ width: `${(pendingCount / totalCount) * 100}%` }} />
           </>
         )}
@@ -66,7 +66,7 @@ export default function ProgressOverview({
       <div className="space-y-3">
         {[
           { label: 'Completed', value: completedCount, color: 'bg-emerald-500' },
-          { label: 'In progress', value: inProgressCount, color: 'bg-indigo-500' },
+          { label: 'In progress', value: inProgressCount, color: 'bg-emerald-500' },
           { label: 'To do', value: pendingCount, color: 'bg-amber-400' },
         ].map((item) => (
           <div key={item.label} className="flex items-center gap-2 text-xs">

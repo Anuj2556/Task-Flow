@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Logo from './Logo';
 
 export default function Navbar({ user, theme, setTheme, onLogout }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -9,27 +10,21 @@ export default function Navbar({ user, theme, setTheme, onLogout }) {
   }
 
   return (
-    <nav className="sticky top-0 z-40 border-b border-slate-700/50 bg-slate-900/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
-        <div className="flex items-center gap-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-lg shadow-brand-500/30">
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v1m-6 0a2 2 0 002-2h2a2 2 0 002 2v1m-6 0a2 2 0 012-2h2a2 2 0 012 2v1m0 0a2 2 0 002-2h2a2 2 0 002 2v1m0 0a2 2 0 012-2h2a2 2 0 012 2v1"
-              />
-            </svg>
-          </div>
-          <span className="text-xl font-bold text-slate-100 tracking-tight">TaskFlow</span>
+    <nav className="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur-md dark:border-slate-700/50 dark:bg-slate-900/90">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <Logo className="h-9 w-9" />
+          <span className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl dark:text-slate-100">
+            TaskFlow
+          </span>
         </div>
 
-        <div className="hidden md:flex items-center gap-6">
+        <div className="hidden items-center gap-6 md:flex">
           <button
             onClick={toggleTheme}
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
           >
             {theme === 'dark' ? (
               <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -42,21 +37,21 @@ export default function Navbar({ user, theme, setTheme, onLogout }) {
             )}
           </button>
 
-          <div className="flex items-center gap-3 pl-4 border-l border-slate-700">
+          <div className="flex items-center gap-3 border-l border-slate-200 pl-4 dark:border-slate-700">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-full bg-slate-700 flex items-center justify-center text-slate-200 font-medium">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-200">
                 {(user?.name || user?.email || 'U')[0].toUpperCase()}
               </div>
-              <div>
-                <p className="text-sm font-medium text-slate-100 leading-tight">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium leading-tight text-slate-900 dark:text-slate-100">
                   {user?.name || user?.email?.split('@')[0]}
                 </p>
-                <p className="text-xs text-slate-500">Signed in</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Signed in</p>
               </div>
             </div>
             <button
               onClick={onLogout}
-              className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-red-400 transition-colors"
+              className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-red-400"
               aria-label="Sign out"
               title="Sign out"
             >
@@ -71,7 +66,7 @@ export default function Navbar({ user, theme, setTheme, onLogout }) {
         <div className="relative md:hidden">
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-slate-800"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={isMenuOpen}
             aria-controls="mobile-account-menu"
@@ -84,14 +79,14 @@ export default function Navbar({ user, theme, setTheme, onLogout }) {
             </svg>
           </button>
           {isMenuOpen && (
-            <div id="mobile-account-menu" className="absolute right-0 top-full mt-2 flex min-w-48 flex-col gap-1 rounded-xl border border-slate-700 bg-slate-800 p-2 shadow-xl">
-              <p className="truncate px-3 py-2 text-sm font-medium text-slate-100">
+            <div id="mobile-account-menu" className="absolute right-0 top-full mt-2 flex min-w-48 flex-col gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-800">
+              <p className="truncate px-3 py-2 text-sm font-medium text-slate-900 dark:text-slate-100">
                 {user?.name || user?.email?.split('@')[0] || 'Account'}
               </p>
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="rounded-lg px-3 py-2 text-left text-sm text-slate-300 transition-colors hover:bg-slate-700 hover:text-white"
+                className="rounded-lg px-3 py-2 text-left text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
               >
                 Switch to {theme === 'dark' ? 'light' : 'dark'} mode
               </button>
@@ -101,7 +96,7 @@ export default function Navbar({ user, theme, setTheme, onLogout }) {
                   setIsMenuOpen(false);
                   onLogout();
                 }}
-                className="rounded-lg px-3 py-2 text-left text-sm text-red-300 transition-colors hover:bg-slate-700"
+                className="rounded-lg px-3 py-2 text-left text-sm text-rose-600 transition-colors hover:bg-rose-50 dark:text-red-300 dark:hover:bg-slate-700"
               >
                 Sign out
               </button>
