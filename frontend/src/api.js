@@ -55,17 +55,18 @@ export async function login(email, password) {
   return await handleResponse(res, 'Login failed');
 }
 
-export async function fetchTasks(statusFilter = '', sortBy = '') {
+export async function fetchTasks(statusFilter = '', sortBy = '', page = 1, limit = 50) {
   const params = new URLSearchParams();
   if (statusFilter) params.append('status', statusFilter);
   if (sortBy) params.append('sortBy', sortBy);
+  params.append('page', page);
+  params.append('limit', limit);
 
   const url = `${BASE_URL}/tasks${params.toString() ? '?' + params.toString() : ''}`;
   const res = await fetch(url, {
     headers: { ...getAuthHeader() }
   });
-  const data = await handleResponse(res, 'Failed to fetch tasks');
-  return data?.tasks || [];
+  return await handleResponse(res, 'Failed to fetch tasks');
 }
 
 export async function createTask(taskData) {

@@ -10,6 +10,10 @@ async function createTask(userId, title, description, status = 'pending', priori
 }
 
 async function findTasksByUserId(userId, filters = {}) {
+    const page = Math.max(1, filters.page || 1);
+    const limit = Math.min(100, Math.max(1, filters.limit || 50));
+    const offset = (page - 1) * limit;
+
     let sql = `
         SELECT id, user_id, title, description, status, priority, category, due_date, created_at, updated_at
         FROM tasks
@@ -28,8 +32,28 @@ async function findTasksByUserId(userId, filters = {}) {
         sql += ` ORDER BY created_at DESC`;
     }
 
+    sql += ` LIMIT ? OFFSET ?`;
+    params.push(limit, offset);
+
     const [rows] = await db.execute(sql, params);
-    return rows;
+
+    // Get total count for pagination metadata
+    let countSql = `SELECT COUNT(*) as total FROM tasks WHERE user_id = ?`;
+    const countParams = [userId];
+    if (filters.status) {
+        countSql += ` AND status = ?`;
+        countParams.push(filters.status);
+    }
+    const [countRows] = await db.execute(countSql, countParams);
+    const total = countRows[0].total;
+
+    return {
+        tasks: rows,
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit)
+    };
 }
 
 async function findTaskByIdAndUserId(taskId, userId) {

@@ -1,14 +1,15 @@
 const express = require('express');
 const router = express.Router();
-const taskController = require('../Controller/task.controller')
-const { authenticate } = require('../Middleware/auth.middleware')
+const taskController = require('../Controller/task.controller');
+const { authenticate } = require('../Middleware/auth.middleware');
+const { validateBody, validateParams, validateQuery, taskBodySchema, taskIdParamSchema, taskQuerySchema } = require('../Middleware/validate.middleware');
 
 router.use(authenticate);
 
-router.post('/', taskController.createTask);
-router.get('/', taskController.getAllTasks);
-router.get('/:id', taskController.getTaskById);
-router.put('/:id', taskController.updateTask);
-router.delete('/:id', taskController.deleteTask);
+router.post('/', validateBody(taskBodySchema), taskController.createTask);
+router.get('/', validateQuery(taskQuerySchema), taskController.getAllTasks);
+router.get('/:id', validateParams(taskIdParamSchema), taskController.getTaskById);
+router.put('/:id', validateParams(taskIdParamSchema), validateBody(taskBodySchema), taskController.updateTask);
+router.delete('/:id', validateParams(taskIdParamSchema), taskController.deleteTask);
 
 module.exports = router;

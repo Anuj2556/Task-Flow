@@ -56,15 +56,23 @@ async function createTask(userId, { title, description, status, priority, catego
 async function getAllTasks(userId, query = {}, repo = taskRepo) {
     const filters = {};
 
-    if (query.status && !ALLOWED_STATUSES.includes(query.status)) {
-        throw new Error('INVALID_STATUS');
-    }
     if (query.status) {
+        if (!ALLOWED_STATUSES.includes(query.status)) {
+            throw new Error('INVALID_STATUS');
+        }
         filters.status = query.status;
     }
 
     if (query.sortBy === 'dueDate') {
         filters.sortBy = 'dueDate';
+    }
+
+    if (query.page !== undefined) {
+        filters.page = query.page;
+    }
+
+    if (query.limit !== undefined) {
+        filters.limit = query.limit;
     }
 
     return await repo.findTasksByUserId(userId, filters);

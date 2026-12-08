@@ -33,10 +33,15 @@ async function createTask(req, res) {
 async function getAllTasks(req, res) {
     try {
         const userId = req.user.id;
-        const tasks = await taskService.getAllTasks(userId, req.query);
+        const result = await taskService.getAllTasks(userId, req.query);
         return res.status(200).json({
-            count: tasks.length,
-            tasks
+            tasks: result.tasks,
+            pagination: {
+                total: result.total,
+                page: result.page,
+                limit: result.limit,
+                totalPages: result.totalPages
+            }
         });
     } catch (err) {
         console.error('Get Tasks Error:', err.message);

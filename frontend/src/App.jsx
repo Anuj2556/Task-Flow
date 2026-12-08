@@ -28,6 +28,7 @@ export default function App() {
   // Tasks state
   const [tasks, setTasks] = useState([]);
   const [loadingTasks, setLoadingTasks] = useState(false);
+  const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 50, totalPages: 0 });
   const [filterStatus, setFilterStatus] = useState('');
   const [sortBy, setSortBy] = useState('newest');
   const [searchQuery, setSearchQuery] = useState('');
@@ -51,11 +52,22 @@ export default function App() {
     localStorage.setItem('taskflow_theme', theme);
   }, [theme]);
 
+  // Reset page when filters change
+  useEffect(() => {
+    setPagination(prev => ({ ...prev, page: 1 }));
+  }, [filterStatus, sortBy, filterPriority, filterCategory, searchQuery]);
+
   const loadTasks = useCallback(async () => {
     setLoadingTasks(true);
     try {
-      const data = await api.fetchTasks(filterStatus, sortBy);
-      setTasks(data);
+      const data = await api.fetchTasks(filterStatus, sortBy, pagination.page, pagination.limit);
+      setTasks(data.tasks || []);
+      setPagination({
+        total: data.pagination?.total ?? 0,
+        page: data.pagination?.page ?? 1,
+        limit: data.pagination?.limit ?? 50,
+        totalPages: data.pagination?.totalPages ?? 0
+      });
       setTaskError('');
     } catch (err) {
       console.error(err);
@@ -67,7 +79,7 @@ export default function App() {
     } finally {
       setLoadingTasks(false);
     }
-  }, [filterStatus, sortBy]);
+  }, [filterStatus, sortBy, pagination.page, pagination.limit]);
 
   // Load tasks
   useEffect(() => {
@@ -153,9 +165,9 @@ export default function App() {
     }
   }
 
-  // Metrics (computed from full task list, not filtered subset)
+  // Metrics (total count from pagination metadata; per-status counts from current page)
   const todayStr = useMemo(() => new Date().toLocaleDateString('en-CA'), []);
-  const totalCount = tasks.length;
+  const totalCount = pagination.total;
   const completedCount = tasks.filter((t) => t.status === 'completed').length;
   const openCount = totalCount - completedCount;
   const inProgressCount = tasks.filter((t) => t.status === 'in-progress').length;
@@ -378,6 +390,34 @@ export default function App() {
                   />
                 )}
               </div>
+
+              {/* Pagination controls */}
+              {pagination.totalPages > 1 && (
+                <div className="px-6 py-4 border-t border-slate-700 flex items-center justify-between">
+                  <div className="text-xs text-slate-400">
+                    Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} tasks
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setPagination(prev => ({ ...prev, page: Math.max(1, prev.page - 1) }))}
+                      disabled={pagination.page === 1}
+                      className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-700 hover:text-white transition-colors"
+                    >
+                      ← Prev
+                    </button>
+                    <span className="text-xs text-slate-500 font-mono">
+                      {pagination.page} / {pagination.totalPages}
+                    </span>
+                    <button
+                      onClick={() => setPagination(prev => ({ ...prev, page: Math.min(prev.totalPages, prev.page + 1) }))}
+                      disabled={pagination.page >= pagination.totalPages}
+                      className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-700 hover:text-white transition-colors"
+                    >
+                      Next →
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
