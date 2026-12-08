@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   createTask,
   getAllTasks,
+  getTaskSummary,
   getTaskById,
   updateTask,
   deleteTask,
@@ -121,6 +122,18 @@ describe('Task Service', () => {
       await getAllTasks(userId, {}, repo);
 
       expect(repo.findTasksByUserId).toHaveBeenCalledWith(userId, {});
+    });
+  });
+
+  describe('getTaskSummary', () => {
+    it('returns counts for all tasks belonging to the user', async () => {
+      const summary = { total: 8, completed: 3, inProgress: 2, pending: 3 };
+      const repo = {
+        getTaskSummaryByUserId: vi.fn(() => Promise.resolve(summary)),
+      };
+
+      await expect(getTaskSummary(userId, repo)).resolves.toEqual(summary);
+      expect(repo.getTaskSummaryByUserId).toHaveBeenCalledWith(userId);
     });
   });
 

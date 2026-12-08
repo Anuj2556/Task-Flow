@@ -52,6 +52,16 @@ async function getAllTasks(req, res) {
     }
 }
 
+async function getTaskSummary(req, res) {
+    try {
+        const summary = await taskService.getTaskSummary(req.user.id);
+        return res.status(200).json({ summary });
+    } catch (err) {
+        console.error('Get Task Summary Error:', err.message);
+        return res.status(500).json({ message: 'Internal server error' });
+    }
+}
+
 async function getTaskById(req, res) {
     try {
         const userId = req.user.id;
@@ -125,6 +135,7 @@ async function deleteTask(req, res) {
 module.exports = {
     createTask,
     getAllTasks,
+    getTaskSummary,
     getTaskById,
     updateTask,
     deleteTask

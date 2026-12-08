@@ -10,6 +10,8 @@ import ProgressSidebar from './components/ProgressSidebar';
 import Select from './components/Select';
 import * as api from './api';
 
+const EMPTY_TASK_SUMMARY = { total: 0, completed: 0, inProgress: 0, pending: 0 };
+
 export default function App() {
   // Theme
   const [theme, setTheme] = useState(() => localStorage.getItem('taskflow_theme') || 'dark');
@@ -28,6 +30,7 @@ export default function App() {
 
   // Tasks state
   const [tasks, setTasks] = useState([]);
+  const [taskSummary, setTaskSummary] = useState(EMPTY_TASK_SUMMARY);
   const [loadingTasks, setLoadingTasks] = useState(false);
   const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 50, totalPages: 0 });
   const [filterStatus, setFilterStatus] = useState('');
@@ -70,6 +73,13 @@ export default function App() {
         totalPages: data.pagination?.totalPages ?? 0
       });
       setTaskError('');
+      try {
+        const summaryData = await api.fetchTaskSummary();
+        setTaskSummary(summaryData.summary);
+      } catch (err) {
+        console.error(err);
+        setTaskError('Unable to load the progress overview. Please try again.');
+      }
     } catch (err) {
       console.error(err);
       if (err.status === 401 || err.message?.includes('token') || err.message?.includes('denied')) {
@@ -101,6 +111,7 @@ export default function App() {
     setToken('');
     setUser(null);
     setTasks([]);
+    setTaskSummary(EMPTY_TASK_SUMMARY);
     setIsModalOpen(false);
     setTaskToDelete(null);
   }
@@ -145,6 +156,7 @@ export default function App() {
       loadTasks();
     } catch (err) {
       console.error(err);
+      setTaskError(err.message || 'Unable to update task status. Please try again.');
     }
   }
 
@@ -166,13 +178,13 @@ export default function App() {
     }
   }
 
-  // Metrics (total count from pagination metadata; per-status counts from current page)
+  // Progress counts are independent of the current task filters and page.
   const todayStr = useMemo(() => new Date().toLocaleDateString('en-CA'), []);
-  const totalCount = pagination.total;
-  const completedCount = tasks.filter((t) => t.status === 'completed').length;
+  const totalCount = taskSummary.total;
+  const completedCount = taskSummary.completed;
   const openCount = totalCount - completedCount;
-  const inProgressCount = tasks.filter((t) => t.status === 'in-progress').length;
-  const pendingCount = tasks.filter((t) => t.status === 'pending').length;
+  const inProgressCount = taskSummary.inProgress;
+  const pendingCount = taskSummary.pending;
   const dueTodayCount = tasks.filter(
     (t) => t.due_date && t.due_date.split('T')[0] === todayStr && t.status !== 'completed'
   ).length;

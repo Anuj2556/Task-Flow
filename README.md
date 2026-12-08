@@ -150,6 +150,7 @@ The canonical MySQL schema is in [`backend/schema.sql`](./backend/schema.sql). I
 | Endpoint | Method | Request Payload / Params | Status Codes | Description |
 | :--- | :---: | :--- | :---: | :--- |
 | `/api/tasks` | `GET` | *None* | `200` | Fetch all tasks belonging to current user |
+| `/api/tasks/summary` | `GET` | *None* | `200` | Fetch unfiltered task counts by status for the current user |
 | `/api/tasks` | `POST` | `{ title, description, status, priority, category, dueDate }` | `201`, `400` | Create a new task with validation |
 | `/api/tasks/:id` | `GET` | Route param `:id` | `200`, `404` | Fetch a single task by ID |
 | `/api/tasks/:id` | `PUT` | Partial or full task updates | `200`, `400`, `404` | Update task details or move status |

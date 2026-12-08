@@ -56,6 +56,27 @@ async function findTasksByUserId(userId, filters = {}) {
     };
 }
 
+async function getTaskSummaryByUserId(userId) {
+    const sql = `
+        SELECT
+            COUNT(*) AS total,
+            COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS completed,
+            COALESCE(SUM(CASE WHEN status = 'in-progress' THEN 1 ELSE 0 END), 0) AS inProgress,
+            COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending
+        FROM tasks
+        WHERE user_id = ?
+    `;
+    const [rows] = await db.execute(sql, [userId]);
+    const summary = rows[0];
+
+    return {
+        total: Number(summary.total),
+        completed: Number(summary.completed),
+        inProgress: Number(summary.inProgress),
+        pending: Number(summary.pending)
+    };
+}
+
 async function findTaskByIdAndUserId(taskId, userId) {
     const sql = `
         SELECT id, user_id, title, description, status, priority, category, due_date, created_at, updated_at
@@ -88,6 +109,7 @@ async function deleteTask(taskId, userId) {
 module.exports = {
     createTask,
     findTasksByUserId,
+    getTaskSummaryByUserId,
     findTaskByIdAndUserId,
     updateTask,
     deleteTask

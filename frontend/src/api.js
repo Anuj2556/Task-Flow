@@ -70,6 +70,13 @@ export async function fetchTasks(statusFilter = '', sortBy = '', page = 1, limit
   return await handleResponse(res, 'Failed to fetch tasks');
 }
 
+export async function fetchTaskSummary() {
+  const res = await fetch(`${BASE_URL}/tasks/summary`, {
+    headers: { ...getAuthHeader() }
+  });
+  return await handleResponse(res, 'Failed to fetch task summary');
+}
+
 export async function createTask(taskData) {
   const res = await fetch(`${BASE_URL}/tasks`, {
     method: 'POST',

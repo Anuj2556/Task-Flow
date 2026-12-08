@@ -78,6 +78,10 @@ async function getAllTasks(userId, query = {}, repo = taskRepo) {
     return await repo.findTasksByUserId(userId, filters);
 }
 
+async function getTaskSummary(userId, repo = taskRepo) {
+    return await repo.getTaskSummaryByUserId(userId);
+}
+
 async function getTaskById(taskId, userId, repo = taskRepo) {
     const task = await repo.findTaskByIdAndUserId(taskId, userId);
     if (!task) {
@@ -143,6 +147,7 @@ async function deleteTask(taskId, userId, repo = taskRepo) {
 module.exports = {
     createTask,
     getAllTasks,
+    getTaskSummary,
     getTaskById,
     updateTask,
     deleteTask

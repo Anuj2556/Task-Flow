@@ -51,6 +51,8 @@ const taskBodySchema = z.object({
     .nullable()
 });
 
+const taskUpdateBodySchema = taskBodySchema.partial();
+
 const taskQuerySchema = z.object({
   status: z.enum(['pending', 'in-progress', 'completed']).optional(),
   sortBy: z.enum(['newest', 'dueDate']).optional(),
@@ -110,6 +112,7 @@ module.exports = {
   registerSchema,
   loginSchema,
   taskBodySchema,
+  taskUpdateBodySchema,
   taskIdParamSchema,
   taskQuerySchema
 };
