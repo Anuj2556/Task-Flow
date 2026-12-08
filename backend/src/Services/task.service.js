@@ -13,7 +13,7 @@ function parseAndValidateDueDate(dateStr) {
     return parsedDate.toISOString().split('T')[0];
 }
 
-async function createTask(userId, { title, description, status, priority, category, dueDate }) {
+async function createTask(userId, { title, description, status, priority, category, dueDate }, repo = taskRepo) {
     if (!title || !title.trim()) {
         throw new Error('TITLE_REQUIRED');
     }
@@ -31,7 +31,7 @@ async function createTask(userId, { title, description, status, priority, catego
     const taskCategory = category && category.trim() ? category.trim() : 'General';
     const formattedDueDate = parseAndValidateDueDate(dueDate);
 
-    const result = await taskRepo.createTask(
+    const result = await repo.createTask(
         userId,
         title.trim(),
         description ? description.trim() : '',
@@ -53,10 +53,13 @@ async function createTask(userId, { title, description, status, priority, catego
     };
 }
 
-async function getAllTasks(userId, query = {}) {
+async function getAllTasks(userId, query = {}, repo = taskRepo) {
     const filters = {};
 
-    if (query.status && ALLOWED_STATUSES.includes(query.status)) {
+    if (query.status) {
+        if (!ALLOWED_STATUSES.includes(query.status)) {
+            throw new Error('INVALID_STATUS');
+        }
         filters.status = query.status;
     }
 
@@ -64,19 +67,27 @@ async function getAllTasks(userId, query = {}) {
         filters.sortBy = 'dueDate';
     }
 
-    return await taskRepo.findTasksByUserId(userId, filters);
+    if (query.page !== undefined) {
+        filters.page = query.page;
+    }
+
+    if (query.limit !== undefined) {
+        filters.limit = query.limit;
+    }
+
+    return await repo.findTasksByUserId(userId, filters);
 }
 
-async function getTaskById(taskId, userId) {
-    const task = await taskRepo.findTaskByIdAndUserId(taskId, userId);
+async function getTaskById(taskId, userId, repo = taskRepo) {
+    const task = await repo.findTaskByIdAndUserId(taskId, userId);
     if (!task) {
         throw new Error('TASK_NOT_FOUND');
     }
     return task;
 }
 
-async function updateTask(taskId, userId, updateData) {
-    const existingTask = await taskRepo.findTaskByIdAndUserId(taskId, userId);
+async function updateTask(taskId, userId, updateData, repo = taskRepo) {
+    const existingTask = await repo.findTaskByIdAndUserId(taskId, userId);
     if (!existingTask) {
         throw new Error('TASK_NOT_FOUND');
     }
@@ -105,7 +116,7 @@ async function updateTask(taskId, userId, updateData) {
         ? parseAndValidateDueDate(updateData.dueDate)
         : existingTask.due_date;
 
-    await taskRepo.updateTask(taskId, userId, title, description, status, priority, category, dueDate);
+    await repo.updateTask(taskId, userId, title, description, status, priority, category, dueDate);
 
     return {
         id: Number(taskId),
@@ -119,13 +130,13 @@ async function updateTask(taskId, userId, updateData) {
     };
 }
 
-async function deleteTask(taskId, userId) {
-    const existingTask = await taskRepo.findTaskByIdAndUserId(taskId, userId);
+async function deleteTask(taskId, userId, repo = taskRepo) {
+    const existingTask = await repo.findTaskByIdAndUserId(taskId, userId);
     if (!existingTask) {
         throw new Error('TASK_NOT_FOUND');
     }
 
-    await taskRepo.deleteTask(taskId, userId);
+    await repo.deleteTask(taskId, userId);
     return { id: Number(taskId) };
 }
 

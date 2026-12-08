@@ -198,7 +198,6 @@ export default function DatePicker({
       window.removeEventListener('resize', reposition);
       window.removeEventListener('scroll', reposition, true);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const monthStart = startOfMonth(viewDate);
