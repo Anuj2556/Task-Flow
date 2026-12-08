@@ -57,11 +57,6 @@ export default function App() {
     setPagination(prev => ({ ...prev, page: 1 }));
   }, [filterStatus, sortBy, filterPriority, filterCategory, searchQuery]);
 
-  // Load tasks
-  useEffect(() => {
-    if (token) loadTasks();
-  }, [token, loadTasks]);
-
   const loadTasks = useCallback(async () => {
     setLoadingTasks(true);
     try {
@@ -85,6 +80,11 @@ export default function App() {
       setLoadingTasks(false);
     }
   }, [filterStatus, sortBy, pagination.page, pagination.limit]);
+
+  // Load tasks
+  useEffect(() => {
+    if (token) loadTasks();
+  }, [token, loadTasks]);
 
   // Auth
   async function handleAuthSuccess(tokenValue, userValue) {

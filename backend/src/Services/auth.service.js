@@ -3,8 +3,9 @@ const userRepo = require('../Repository/user.repository');
 const { generateToken } = require('../utils/jwt');
 
 
-async function registerUser(name, email, password) {
-    const existingUser = await userRepo.findUserByEmail(email)
+async function registerUser(name, email, password, repo = userRepo) {
+    email = email.toLowerCase().trim();
+    const existingUser = await repo.findUserByEmail(email)
 
     if (existingUser) {
         throw new Error("EMAIL ALREADY EXISTS")
@@ -13,7 +14,7 @@ async function registerUser(name, email, password) {
 
     let result;
     try {
-        result = await userRepo.createUser(name, email, hashedPassword);
+        result = await repo.createUser(name, email, hashedPassword);
     } catch (err) {
         if (err.code === 'ER_DUP_ENTRY') {
             throw new Error('EMAIL ALREADY EXISTS');
@@ -36,8 +37,8 @@ async function registerUser(name, email, password) {
     };
 }
 
-async function loginUser(email, password) {
-    const user = await userRepo.findUserByEmail(email);
+async function loginUser(email, password, repo = userRepo) {
+    const user = await repo.findUserByEmail(email);
 
     if (!user) {
         throw new Error("Invalid_Credentials")

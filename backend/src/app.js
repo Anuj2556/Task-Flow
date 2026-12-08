@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 require('dotenv').config();
 
 const authRoutes = require('./Routes/auth.routes');
@@ -8,6 +9,19 @@ const taskRoutes = require('./Routes/tasks.routes');
 const app = express();
 
 // Middlewares
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            connectSrc: ["'self'", process.env.FRONTEND_URL || 'http://localhost:5173'],
+            imgSrc: ["'self'", 'data:', 'https:'],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            scriptSrc: ["'self'"],
+            fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+        },
+    },
+    crossOriginEmbedderPolicy: false,
+}));
 app.use(cors({
     origin: process.env.FRONTEND_URL || 'http://localhost:5173'
 }));
@@ -44,7 +58,12 @@ app.use((err, req, res, next) => {
     res.status(statusCode).json({ message });
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-    console.log(`Server Started Successfully on port ${PORT}`);
-});
+module.exports = app;
+
+// Only start the server when run directly (not when imported for tests)
+if (require.main === module) {
+    const PORT = process.env.PORT || 3000;
+    app.listen(PORT, () => {
+        console.log(`Server Started Successfully on port ${PORT}`);
+    });
+}

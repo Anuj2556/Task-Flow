@@ -45,6 +45,9 @@ async function getAllTasks(req, res) {
         });
     } catch (err) {
         console.error('Get Tasks Error:', err.message);
+        if (err.message === 'INVALID_STATUS') {
+            return res.status(400).json({ message: 'Status must be pending, in-progress, or completed' });
+        }
         return res.status(500).json({ message: 'Internal server error' });
     }
 }
